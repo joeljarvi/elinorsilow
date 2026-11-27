@@ -136,8 +136,10 @@ export default function ESNav() {
         <button
           type="button"
           onClick={goBack}
-          // 48px in from the top-right corner (mobile: 24px).
-          className={`fixed top-6 right-6 lg:top-12 lg:right-12 z-80 font-gensco text-[18px] leading-tight text-neutral-800 cursor-pointer`}
+          // 48px in from the corner, on every screen: a work's page at the
+          // bottom right (level with its title block), an exhibition's at
+          // the top right.
+          className={`fixed ${workPage ? "bottom-12" : "top-12"} right-12 z-80 font-gensco text-[18px] leading-tight text-neutral-300 cursor-pointer`}
         >
           Close
         </button>
@@ -149,7 +151,7 @@ export default function ESNav() {
           opens the overlay below. Stays above modals (z-80 > their z-70). */}
       <nav
         ref={navRef}
-        className={`fixed inset-x-0 bottom-0 lg:bottom-auto lg:top-0 z-80 ${hideNav ? "hidden" : "flex"} items-end lg:items-start justify-center lg:justify-start gap-x-6 h-12 lg:h-12 px-3 lg:px-6 pt-0 lg:pt-3 pb-3 lg:pb-0 bg-background lg:bg-transparent lg:pointer-events-none lg:[&>*]:pointer-events-auto ${navShown ? "" : "pointer-events-none"}`}
+        className={`fixed inset-x-0 bottom-0 lg:bottom-auto lg:top-0 z-80 ${hideNav ? "hidden" : "flex"} items-end lg:items-start justify-center lg:justify-start gap-x-6 lg:h-12 px-6 pt-6 lg:pt-3 pb-6 lg:pb-0 bg-background lg:bg-transparent lg:pointer-events-none lg:[&>*]:pointer-events-auto ${navShown ? "" : "pointer-events-none"}`}
       >
         {/* A separator line along the top of the bar, mx-3 in from the
             edges. */}
@@ -288,7 +290,7 @@ export default function ESNav() {
           Info stacked, then Email — above the bar (pb-15: its h-12 plus
           pb-3), which would cover the last line; picking a link closes it. */}
       {open && !hideNav && (
-        <nav className="lg:hidden fixed  bottom-0 left-0 z-[75] flex flex-col items-start justify-between gap-y-0 px-3 pt-3 pb-12 bg-background font-gensco text-[36px] leading-none text-neutral-800 w-full h-full">
+        <nav className="lg:hidden fixed  bottom-0 left-0 z-[75] flex flex-col items-start justify-between gap-y-0 px-6 pt-6 pb-[calc(var(--nav-h,3.5rem)+1.5rem)] bg-background font-gensco text-[36px] leading-none text-neutral-800 w-full h-full">
           <div className="flex flex-col w-full">
             <div className="flex justify-between w-full text-[18px]">
               <span>Email</span> <span>:</span>
@@ -307,7 +309,7 @@ export default function ESNav() {
             </div>
           </div>
           {/* Works, Exhibitions, Info — centered vertically on the screen. */}
-          <div className="absolute left-3 top-1/2 -translate-y-1/2 flex flex-col">
+          <div className="absolute left-6 top-1/2 -translate-y-1/2 flex flex-col">
             {VIEW_LINKS.map(({ view, label, href }) => (
               <div key={view} className="flex flex-wrap items-baseline gap-x-3">
                 <Link

@@ -76,6 +76,8 @@ export default async function ExhibitionPage({ params }: Props) {
       <InfoBlock
         heading
         top
+        // Mobile: 48px from the edges (the page's px-6 + px-6).
+        className="max-lg:px-6"
         title={ex.title.rendered}
         lines={[
           [ex.acf.location, ex.acf.city].filter(Boolean).join(", "),
@@ -87,9 +89,9 @@ export default async function ExhibitionPage({ params }: Props) {
             .join(", "),
         ]}
       />
-      {/* Back to top, Prev / Next — one span, fixed at the bottom right —
-          desktop, once scrolled to the end of the page. */}
-      <ShowAtBottom className="hidden lg:flex fixed bottom-12 right-12 z-80 items-baseline gap-x-3 font-gensco text-[18px] leading-tight text-neutral-800">
+      {/* Back to top, Prev / Next — one span, fixed at the bottom right
+          (48px in), once scrolled to the end of the page. */}
+      <ShowAtBottom className="flex fixed bottom-12 right-12 z-80 items-baseline gap-x-3 font-gensco text-[18px] leading-tight text-neutral-800">
         <ScrollToTop always />
         {prevNext}
       </ShowAtBottom>
@@ -107,7 +109,7 @@ export default async function ExhibitionPage({ params }: Props) {
           // description, then the credits.
           outro={
             (ex.acf.description || ex.acf.credits) && (
-              <div className="flex flex-col gap-y-6 lg:pb-24">
+              <div className="flex flex-col gap-y-6 max-lg:px-6 pb-24">
                 {ex.acf.description && (
                   <p className="w-full max-w-full lg:max-w-xl whitespace-pre-line lg:text-justify font-gensco text-[18px] leading-tight">
                     {ex.acf.description}
@@ -122,14 +124,6 @@ export default async function ExhibitionPage({ params }: Props) {
             )
           }
         />
-      </div>
-      {/* Mobile: Back to top, Prev / Next — one span at the bottom of the
-          page, below the credits. */}
-      <div className="lg:hidden flex items-baseline justify-end pt-12 pb-3 font-gensco text-[18px] leading-tight text-neutral-800">
-        <span className="flex items-baseline gap-x-3">
-          <ScrollToTop always />
-          {prevNext}
-        </span>
       </div>
     </main>
   );

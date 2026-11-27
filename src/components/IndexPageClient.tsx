@@ -209,8 +209,8 @@ function WorksStage({
           <InfoBlock
             title={items[shown - 1].title}
             lines={items[shown - 1].metaLines ?? []}
-            // Mobile: above the nav bar (its 48px), still p-12.
-            className="max-lg:bottom-12!"
+            // Mobile: above the nav bar (its measured height), still p-12.
+            className="max-lg:bottom-[var(--nav-h,3.5rem)]!"
           >
             {/* Twice the gap above it (gap-6 + mt-6). */}
             <p className="mt-6">{shown}</p>
@@ -220,7 +220,7 @@ function WorksStage({
       {/* The total, "/ 52", fixed at the bottom right, 48px in (mobile:
           above the nav bar), light. */}
       {total > 0 && (
-        <p className="fixed right-12 bottom-24 lg:bottom-12 z-10 font-gensco text-[18px] leading-tight text-neutral-300 pointer-events-none">
+        <p className="fixed right-12 bottom-[calc(var(--nav-h,3.5rem)+3rem)] lg:bottom-12 z-10 font-gensco text-[18px] leading-tight text-neutral-300 pointer-events-none">
           / {total}
         </p>
       )}

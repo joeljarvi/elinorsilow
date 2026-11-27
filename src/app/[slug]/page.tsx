@@ -19,7 +19,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 // A work's own page: the work centered in the viewport, its title,
 // materials and "dimensions, year" fixed at the bottom left (as on the
-// works stage). Clicking anywhere but the image goes back to the list.
+// works stage), Close at the bottom right. Clicking anywhere but the image goes back to the list.
 export default async function WorkPage({ params }: Props) {
   const work = await getWorkBySlug((await params).slug);
   if (!work) notFound();
@@ -30,12 +30,14 @@ export default async function WorkPage({ params }: Props) {
   return (
     <BackdropClose
       fallback="/works"
-      // The image centered in the screen.
-      className="relative h-dvh flex flex-col items-center justify-center text-neutral-800 cursor-pointer"
+      // The image at the top (mobile) / centered in the screen (desktop).
+      className="relative h-dvh flex flex-col items-center justify-start lg:justify-center text-neutral-800 cursor-pointer"
     >
-      {/* The work, centered in the viewport, always px-3 from the edges. */}
+      {/* The work, centered. Mobile: the full width (p-6 from the edges),
+          at most a screen tall; desktop: px-3, at most the screen less
+          256px tall. */}
       {work.image_url && (
-        <div className="px-3 max-w-full">
+        <div className="w-full p-6 lg:w-auto lg:max-w-full lg:p-0 lg:px-3">
           {/* The same image as in the feed / grid (by name): it zooms in
               from there, and back out on the way back. */}
           <ViewTransition name={vtName(`/${work.slug}`)}>
@@ -43,13 +45,13 @@ export default async function WorkPage({ params }: Props) {
             <img
               src={`${work.image_url}?h=2000&auto=format`}
               alt={work.title.rendered}
-              className="block w-auto h-auto max-w-full max-h-[60dvh] lg:max-h-[calc(100dvh-16rem)] object-contain cursor-default"
+              className="block w-full lg:w-auto h-auto max-w-full max-h-[calc(100dvh-3rem)] lg:max-h-[calc(100dvh-16rem)] object-contain cursor-default"
             />
           </ViewTransition>
         </div>
       )}
-      {/* Fixed at the bottom left: the title, then (gap-6) materials and
-          "dimensions, year" — as on the works stage. */}
+      {/* Fixed at the bottom left (p-12): the title, then (gap-6)
+          materials and "dimensions, year" — as on the works stage. */}
       <InfoBlock heading title={work.title.rendered} lines={lines} />
     </BackdropClose>
   );

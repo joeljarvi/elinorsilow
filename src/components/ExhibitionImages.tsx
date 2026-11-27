@@ -125,7 +125,7 @@ export default function ExhibitionImages({
           )}
           {/* Only one image: the outro after it. */}
           {outro && images.length <= 1 && (
-            <div className="lg:w-0 lg:min-w-full">{outro}</div>
+            <div className="lg:w-0 lg:min-w-full max-lg:pt-6">{outro}</div>
           )}
         </div>
       </div>
@@ -160,7 +160,7 @@ export default function ExhibitionImages({
               </button>
               <div className="lg:w-0 lg:min-w-full">{caption(i)}</div>
               {outro && i === images.length - 1 && (
-                <div className="lg:w-0 lg:min-w-full pt-6">{outro}</div>
+                <div className="lg:w-0 lg:min-w-full pt-12 lg:pt-6">{outro}</div>
               )}
             </figure>
           );
@@ -190,7 +190,7 @@ export default function ExhibitionImages({
           <button
             type="button"
             onClick={close}
-            className="fixed top-3 right-3 z-20 font-gensco text-[18px] leading-tight text-neutral-800 cursor-pointer"
+            className="fixed top-3 right-3 z-20 font-gensco text-[18px] leading-tight text-neutral-300 cursor-pointer"
           >
             Close
           </button>
