@@ -57,7 +57,8 @@ export default function ESNav() {
         type="button"
         onClick={() => setWorksLayout(indexOn ? "image" : "list")}
         aria-pressed={indexOn}
-        className="cursor-pointer normal-case"
+        // Grey until on.
+        className={`cursor-pointer normal-case ${indexOn ? "" : "text-neutral-400"}`}
       >
         Index
       </button>
@@ -150,26 +151,55 @@ export default function ESNav() {
           opens the overlay below. Stays above modals (z-80 > their z-70). */}
       <nav
         ref={navRef}
-        className={`fixed  inset-x-0 bottom-0 z-80 ${showBack ? "hidden" : "flex"} items-end justify-between gap-x-3 lg:gap-x-6 h-12 lg:h-12 px-3 lg:px-3 pt-0 pb-3 lg:pb-3 bg-background ${navShown ? "" : "pointer-events-none"} ${firstLoad && showSizes ? (typed ? REVEAL_NAV : REVEAL_WAIT) : ""}`}
+        className={`fixed  inset-x-0 bottom-0 z-80 ${showBack ? "hidden" : "flex"} items-end justify-center lg:justify-between gap-x-2 lg:gap-x-6 h-12 lg:h-12 px-3 lg:px-3 pt-0 pb-3 lg:pb-3 bg-background lg:bg-transparent ${navShown ? "" : "pointer-events-none"} ${firstLoad && showSizes ? (typed ? REVEAL_NAV : REVEAL_WAIT) : ""}`}
       >
         {/* A separator line along the top of the bar, mx-3 in from the
             edges. */}
 
-        <span className="flex flex-wrap items-baseline gap-x-4 font-gensco text-[18px] leading-tight whitespace-nowrap text-neutral-800">
+        {/* Mobile: "Elinor Silow / Works / Exhibitions / Info", centered,
+            with "/" between, the current page dark (desktop: Elinor Silow,
+            Menu… at the left and Index at the right, no slashes). */}
+        <span className="flex flex-wrap items-baseline gap-x-2 lg:gap-x-4 font-gensco text-[18px] leading-tight whitespace-nowrap text-neutral-800">
           <Link
             href="/works"
             style={navReveal(navShown, 0).style}
-            className={navReveal(navShown, 0).className}
+            // Mobile, menu open: grey (only Menu is dark then).
+            className={`${open ? "max-lg:text-neutral-400" : ""} ${navReveal(navShown, 0).className}`}
           >
             Elinor Silow
           </Link>
+          <span aria-hidden className="lg:hidden text-neutral-400">
+            /
+          </span>
+          {/* Mobile: the views' links. */}
+          <span className="flex lg:hidden items-baseline gap-x-2">
+            {VIEW_LINKS.map(({ view, label, href }, i) => (
+              <Fragment key={view}>
+                {i > 0 && (
+                  <span aria-hidden className="text-neutral-400">
+                    /
+                  </span>
+                )}
+                <Link
+                  href={href}
+                  scroll={false}
+                  onClick={() => setSearch("")}
+                  aria-current={pathname === href ? "page" : undefined}
+                  className={pathname === href ? "" : "text-neutral-400"}
+                >
+                  {label}
+                </Link>
+              </Fragment>
+            ))}
+          </span>
           {/* Menu (and, open, ": Works Exhibitions Info"), normal case —
-              next to the logo at the left (desktop). */}
-          <span className="flex font-gensco font-normal text-[18px]  items-baseline gap-x-3 justify-between normal-case lg:justify-start">
+              next to the logo at the left (desktop only). */}
+          <span className="hidden lg:flex font-gensco font-normal text-[18px]  items-baseline gap-x-3 justify-between normal-case lg:justify-start">
             <button
               type="button"
               style={navReveal(navShown, 1).style}
-              className={`cursor-pointer normal-case ${navReveal(navShown, 1).className}`}
+              // Grey until open.
+              className={`cursor-pointer normal-case ${open ? "" : "text-neutral-400"} ${navReveal(navShown, 1).className}`}
               onClick={toggleOpen}
               aria-expanded={open}
             >
@@ -212,7 +242,7 @@ export default function ESNav() {
             and Vertical / Grid are in the Filter menu there). */}
         {/* Right side (works / exhibitions): search, List / Image and
             Filter. */}
-        <div className="flex items-baseline gap-x-3 font-gensco text-[18px] font-normal tracking-wide leading-tight whitespace-nowrap text-neutral-800">
+        <div className="flex items-baseline gap-x-2 lg:gap-x-3 font-gensco text-[18px] font-normal tracking-wide leading-tight whitespace-nowrap text-neutral-800">
           {showSizes && (
             <>
               {/* Search (the shared index search: filters the list) —
@@ -227,14 +257,18 @@ export default function ESNav() {
                 className={`hidden w-32 p-0 border-0 bg-transparent outline-none normal-case placeholder:text-neutral-400 ${navReveal(navShown, 2).className}`}
               />
               {/* Index (and, on works, List / Grid) — at the right of the
-                bar, mobile and desktop (hidden on mobile while the menu is
-                open). */}
+                bar, desktop only (hidden on mobile for now). */}
               {layoutButtons(
-                `${open ? "hidden lg:flex" : "flex"} ${navReveal(navShown, 3).className}`,
+                `hidden lg:flex ${navReveal(navShown, 3).className}`,
               )}
             </>
           )}
           {/* Info: Instagram, at the right of the bar ("IG" on mobile). */}
+          {pathname === "/info" && (
+            <span aria-hidden className="lg:hidden text-neutral-400">
+              /
+            </span>
+          )}
           {pathname === "/info" && (
             <a
               href="https://www.instagram.com/elinorsilow"
@@ -242,7 +276,7 @@ export default function ESNav() {
               rel="noopener noreferrer"
               style={navReveal(navShown, 2).style}
               aria-label="Instagram"
-              className={`normal-case ${navReveal(navShown, 2).className}`}
+              className={`normal-case text-neutral-400 ${navReveal(navShown, 2).className}`}
             >
               <span className="lg:hidden">IG</span>
               <span className="hidden lg:inline">Instagram</span>
@@ -312,6 +346,13 @@ export default function ESNav() {
           </div>
         </nav>
       )}
+      {/* Mobile: Index (and, on, List / Grid / Close), fixed at the top
+          right of the page (desktop: in the bar). */}
+      {showSizes &&
+        !showBack &&
+        layoutButtons(
+          "fixed top-3 right-3 z-[71] flex lg:hidden font-gensco text-[18px] leading-tight text-neutral-800",
+        )}
       {/* Filter overlay: full height, under the nav (like the menu). */}
       {showSizes && filterOpen && (
         <FilterSettings onClose={() => setFilterOpen(false)} />

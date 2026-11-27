@@ -26,6 +26,7 @@ export default function ActiveFilters({
   className = "",
   compact = false,
   allAsFilter = false,
+  dimWhenInactive = false,
 }: {
   className?: string;
   // Mobile (the nav bar): no "Filter" label — just "Filter" while the
@@ -33,6 +34,9 @@ export default function ActiveFilters({
   compact?: boolean;
   // Category All: just "Filter" (else "Filter : Paintings" etc.).
   allAsFilter?: boolean;
+  // Grey (neutral-400) while no filter is active (category All, nothing
+  // else set).
+  dimWhenInactive?: boolean;
 }) {
   const {
     mode,
@@ -86,7 +90,7 @@ export default function ActiveFilters({
   );
   return (
     <div
-      className={`flex-wrap items-baseline justify-end gap-x-3 normal-case ${className}`}
+      className={`flex-wrap items-baseline justify-end gap-x-3 normal-case ${dimWhenInactive && stepIndex === 0 && filters.length === 0 ? "text-neutral-400" : ""} ${className}`}
     >
       {(compact || allAsFilter) && stepIndex === 0 ? (
         // Compact, category All: just "Filter" (clicking cycles on).

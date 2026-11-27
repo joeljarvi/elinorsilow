@@ -14,6 +14,7 @@ export default function TitleBlock({
   stacked = false,
   className = "",
   textWidth = "lg:max-w-xl",
+  titleOnlyMobile = false,
 }: {
   title: string;
   metadata?: string;
@@ -26,6 +27,8 @@ export default function TitleBlock({
   // Stacked only: a width limit for the title and metadata (default:
   // max-w-xl on desktop). Otherwise the block's own width (className).
   textWidth?: string;
+  // One-line style: on mobile just the title (no comma, no metadata).
+  titleOnlyMobile?: boolean;
 }) {
   const Title = heading ? "h1" : "span";
   // Stacked: the title, then the metadata under it.
@@ -45,8 +48,11 @@ export default function TitleBlock({
     <div
       className={`font-gensco text-[18px] lg:text-[18px] text-left leading-tight max-w-6xl text-neutral-800 ${className}`}
     >
-      <Title className="inline uppercase">{title},</Title>{" "}
-      <span>
+      <Title className="inline uppercase">
+        {title}
+        <span className={titleOnlyMobile ? "hidden lg:inline" : ""}>,</span>
+      </Title>{" "}
+      <span className={titleOnlyMobile ? "hidden lg:inline" : ""}>
         {/* A comma after the metadata only to lead into Read more. */}
         {metadata && (
           <span>{metadata}
