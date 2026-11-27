@@ -15,20 +15,6 @@ html {
   }
 }
 
-/* The load reveal (useFirstLoad): fades in, the steps staggered with
-   animation-delay — images, then title and metadata, then nav and filters. */
-@keyframes es-reveal {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-.es-reveal {
-  animation: es-reveal 0.8s ease both;
-}
-
 /* Page transitions (View Transitions): a work's image morphs between the
    feed and its page — zooming in, and out on the way back; the rest of the
    page cross-fades. */
@@ -42,9 +28,6 @@ html {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .es-reveal {
-    animation: none;
-  }
   ::view-transition-group(*),
   ::view-transition-old(*),
   ::view-transition-new(*) {

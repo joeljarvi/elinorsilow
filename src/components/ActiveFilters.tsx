@@ -9,10 +9,12 @@ import { useIndex } from "@/context/IndexContext";
 // next) and each other active filter as a button (clicking one clears it).
 
 // The category toggle's steps, in order (each click moves to the next).
+// Works: only the categories that have at least one work on the site show
+// (e.g. Drawings / Textiles appear by themselves once one is added).
 const WORK_CATEGORY_STEPS = [
   { value: "all", label: "All" },
   { value: "painting", label: "Paintings" },
-  // Drawings: left out until there are any.
+  { value: "drawing", label: "Drawings" },
   { value: "sculpture", label: "Sculptures" },
   { value: "textile", label: "Textiles" },
 ] as const;
@@ -47,14 +49,17 @@ export default function ActiveFilters({
     search,
     setSearch,
   } = useIndex();
-  const { categoryFilter, setCategoryFilter } = useWorks();
+  const { categoryFilter, setCategoryFilter, allWorks } = useWorks();
   const { exCat, setExCat } = useExhibitions();
   const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
   const exhibitions = mode === "exhibitions";
   // The category: a toggle — all → each main category in turn → all.
+  const workCategories = new Set(allWorks.map((w) => w.acf.category));
   const steps: readonly { value: string; label: string }[] = exhibitions
     ? EX_CATEGORY_STEPS
-    : WORK_CATEGORY_STEPS;
+    : WORK_CATEGORY_STEPS.filter(
+        (st) => st.value === "all" || workCategories.has(st.value),
+      );
   const category = exhibitions ? exCat : categoryFilter;
   const stepIndex = Math.max(
     0,
@@ -90,7 +95,7 @@ export default function ActiveFilters({
   );
   return (
     <div
-      className={`flex-wrap items-baseline justify-end gap-x-3 normal-case ${dimWhenInactive && stepIndex === 0 && filters.length === 0 ? "text-neutral-400" : ""} ${className}`}
+      className={`flex-wrap items-baseline justify-end gap-x-3 normal-case ${dimWhenInactive && stepIndex === 0 && filters.length === 0 ? "text-neutral-300" : ""} ${className}`}
     >
       {(compact || allAsFilter) && stepIndex === 0 ? (
         // Compact, category All: just "Filter" (clicking cycles on).

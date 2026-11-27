@@ -10,14 +10,9 @@ import {
   type WorksLayout,
 } from "@/context/IndexContext";
 import FilterSettings from "./FilterMenu";
-import { Fragment, useRef } from "react";
+import ActiveFilters from "./ActiveFilters";
+import { useRef } from "react";
 import { useCssHeightVar } from "@/lib/useCssHeightVar";
-import {
-  useFirstLoad,
-  useTyped,
-  REVEAL_NAV,
-  REVEAL_WAIT,
-} from "@/lib/firstLoad";
 
 const LAYOUT_LABEL: Record<WorksLayout, string> = {
   list: "List",
@@ -58,35 +53,38 @@ export default function ESNav() {
         onClick={() => setWorksLayout(indexOn ? "image" : "list")}
         aria-pressed={indexOn}
         // Grey until on.
-        className={`cursor-pointer normal-case ${indexOn ? "" : "text-neutral-400"}`}
+        className={`cursor-pointer normal-case ${indexOn ? "" : "text-neutral-300"}`}
       >
         Index
       </button>
-      {indexOn && indexViews.length > 0 && (
+      {/* On: "Index : List / Grid / Close Index" (works) or "Index : Close
+          Index" (exhibitions) — the current view dark, the rest grey. */}
+      {indexOn && (
         <>
           <span>:</span>
           {indexViews.map((v) => (
-            <button
-              key={v}
-              type="button"
-              onClick={() => setWorksLayout(v)}
-              aria-pressed={worksLayout === v}
-              className={`cursor-pointer normal-case ${worksLayout === v ? "" : "opacity-50"}`}
-            >
-              {LAYOUT_LABEL[v]}
-            </button>
+            <span key={v} className="contents">
+              <button
+                type="button"
+                onClick={() => setWorksLayout(v)}
+                aria-pressed={worksLayout === v}
+                className={`cursor-pointer normal-case ${worksLayout === v ? "" : "text-neutral-300"}`}
+              >
+                {LAYOUT_LABEL[v]}
+              </button>
+              <span aria-hidden className="text-neutral-300">
+                /
+              </span>
+            </span>
           ))}
+          <button
+            type="button"
+            onClick={() => setWorksLayout("image")}
+            className="cursor-pointer normal-case text-neutral-300"
+          >
+            Close Index
+          </button>
         </>
-      )}
-      {/* Open: Close — back to the image feed. */}
-      {indexOn && (
-        <button
-          type="button"
-          onClick={() => setWorksLayout("image")}
-          className="cursor-pointer normal-case"
-        >
-          Close
-        </button>
       )}
     </span>
   );
@@ -103,7 +101,9 @@ export default function ESNav() {
     !["works", "exhibitions", "info", "privacy-policy", "studio"].includes(
       segments[0],
     );
+  // An exhibition's or a work's own page: no nav, Close at the top right.
   const showBack = exhibitionPage || workPage;
+  const hideNav = showBack;
   // An exhibition's page: always the exhibitions list (Prev / Next step
   // between exhibitions, so history would just retrace them). A work's page:
   // where the visitor came from, else the works.
@@ -124,10 +124,7 @@ export default function ESNav() {
   // title block).
   const navRef = useRef<HTMLElement>(null);
   // The load reveal: the bar fades in last (after the images and title).
-  const firstLoad = useFirstLoad();
-  // …on the feeds, after the title has typed itself out.
-  const typed = useTyped(firstLoad && showSizes);
-  useCssHeightVar(navRef, "--nav-h", !showBack);
+  useCssHeightVar(navRef, "--nav-h", !hideNav);
 
   if (pathname.startsWith("/studio")) return null;
 
@@ -139,101 +136,59 @@ export default function ESNav() {
         <button
           type="button"
           onClick={goBack}
-          // 12px in from the top-right corner, on every screen.
-          className={`fixed top-3 right-3 z-80 font-gensco text-[18px] leading-tight text-neutral-800 cursor-pointer`}
+          // 48px in from the top-right corner (mobile: 24px).
+          className={`fixed top-6 right-6 lg:top-12 lg:right-12 z-80 font-gensco text-[18px] leading-tight text-neutral-800 cursor-pointer`}
         >
           Close
         </button>
       )}
-      {/* The nav, a bar fixed across the bottom (mobile and desktop alike):
+      {/* The nav, a bar fixed across the bottom (mobile) / the top, at the
+          left (desktop), on the page background:
           "Elinor Silow" (home) and Menu at the bottom left. Desktop: Menu opens
           to "Menu:" with Works, Exhibitions and Info beside it; mobile: it
           opens the overlay below. Stays above modals (z-80 > their z-70). */}
       <nav
         ref={navRef}
-        className={`fixed  inset-x-0 bottom-0 z-80 ${showBack ? "hidden" : "flex"} items-end justify-center lg:justify-between gap-x-2 lg:gap-x-6 h-12 lg:h-12 px-3 lg:px-3 pt-0 pb-3 lg:pb-3 bg-background lg:bg-transparent ${navShown ? "" : "pointer-events-none"} ${firstLoad && showSizes ? (typed ? REVEAL_NAV : REVEAL_WAIT) : ""}`}
+        className={`fixed inset-x-0 bottom-0 lg:bottom-auto lg:top-0 z-80 ${hideNav ? "hidden" : "flex"} items-end lg:items-start justify-center lg:justify-start gap-x-6 h-12 lg:h-12 px-3 lg:px-6 pt-0 lg:pt-3 pb-3 lg:pb-0 bg-background lg:bg-transparent lg:pointer-events-none lg:[&>*]:pointer-events-auto ${navShown ? "" : "pointer-events-none"}`}
       >
         {/* A separator line along the top of the bar, mx-3 in from the
             edges. */}
 
-        {/* Mobile: "Elinor Silow / Works / Exhibitions / Info", centered,
-            with "/" between, the current page dark (desktop: Elinor Silow,
-            Menu… at the left and Index at the right, no slashes). */}
-        <span className="flex flex-wrap items-baseline gap-x-2 lg:gap-x-4 font-gensco text-[18px] leading-tight whitespace-nowrap text-neutral-800">
+        {/* Mobile: "Elinor Silow / Menu / Filter", centered, with "/"
+            between (Index is in the menu overlay; desktop: Elinor Silow, Menu at the
+            left and Index at the right, no slashes). */}
+        <span className="flex flex-wrap items-baseline gap-x-6 lg:gap-x-4 font-gensco text-[18px] leading-tight whitespace-nowrap text-neutral-800">
           <Link
             href="/works"
             style={navReveal(navShown, 0).style}
-            // Mobile, menu open: grey (only Menu is dark then).
-            className={`${open ? "max-lg:text-neutral-400" : ""} ${navReveal(navShown, 0).className}`}
+            // Mobile, menu open: grey (only Menu is dark then). Desktop:
+            // in the top-right line instead.
+            className={`lg:hidden ${open ? "max-lg:text-neutral-300" : ""} ${navReveal(navShown, 0).className}`}
           >
             Elinor Silow
           </Link>
-          <span aria-hidden className="lg:hidden text-neutral-400">
-            /
-          </span>
-          {/* Mobile: the views' links. */}
-          <span className="flex lg:hidden items-baseline gap-x-2">
-            {VIEW_LINKS.map(({ view, label, href }, i) => (
-              <Fragment key={view}>
-                {i > 0 && (
-                  <span aria-hidden className="text-neutral-400">
-                    /
-                  </span>
-                )}
-                <Link
-                  href={href}
-                  scroll={false}
-                  onClick={() => setSearch("")}
-                  aria-current={pathname === href ? "page" : undefined}
-                  className={pathname === href ? "" : "text-neutral-400"}
-                >
-                  {label}
-                </Link>
-              </Fragment>
-            ))}
-          </span>
-          {/* Menu (and, open, ": Works Exhibitions Info"), normal case —
-              next to the logo at the left (desktop only). */}
-          <span className="hidden lg:flex font-gensco font-normal text-[18px]  items-baseline gap-x-3 justify-between normal-case lg:justify-start">
+          {/* Menu (and, open, ": Works Exhibitions Info" on desktop),
+              normal case — next to the logo. Mobile: it opens the overlay. */}
+          <span className="flex font-gensco font-normal text-[18px]  items-baseline gap-x-3 justify-between normal-case lg:justify-start">
             <button
               type="button"
               style={navReveal(navShown, 1).style}
               // Grey until open.
-              className={`cursor-pointer normal-case ${open ? "" : "text-neutral-400"} ${navReveal(navShown, 1).className}`}
+              // Mobile only (desktop: the links show all the time).
+              className={`inline-flex lg:hidden items-baseline gap-x-3 cursor-pointer normal-case ${open ? "" : "text-neutral-300"} ${navReveal(navShown, 1).className}`}
               onClick={toggleOpen}
               aria-expanded={open}
             >
-              {/* Mobile: "Close" while the menu overlay is open. */}
-              {open ? (
+              {/* Mobile, open: "Menu : Close" (as "Filter : All"). */}
+              <span>Menu</span>
+              {open && (
                 <>
-                  <span className="lg:hidden">Close</span>
-                  <span className="hidden lg:inline">Menu</span>
+                  <span className="lg:hidden">:</span>
+                  {/* Grey: the action (Menu, the open state, is dark). */}
+                  <span className="lg:hidden text-neutral-300">Close</span>
                 </>
-              ) : (
-                "Menu"
               )}
             </button>
-            <span className="hidden lg:flex items-baseline gap-x-3 font-gensco text-[18px] font-normal normal-case">
-              <span className=" ">:</span>
-              {open &&
-                VIEW_LINKS.map(({ view, label, href }, i) => (
-                  <Link
-                    key={view}
-                    href={href}
-                    scroll={false}
-                    onClick={() => {
-                      setSearch("");
-                      // Desktop: the menu stays open.
-                      if (!window.matchMedia("(min-width: 1024px)").matches)
-                        setOpenDesktopNav(false);
-                    }}
-                    aria-current={pathname === href ? "page" : undefined}
-                    className={pathname === href ? "" : "opacity-50  "}
-                  >
-                    {label}
-                  </Link>
-                ))}
-            </span>
           </span>
         </span>
         {/* The works / exhibitions lists: Filter (opens the Filter overlay;
@@ -242,7 +197,7 @@ export default function ESNav() {
             and Vertical / Grid are in the Filter menu there). */}
         {/* Right side (works / exhibitions): search, List / Image and
             Filter. */}
-        <div className="flex items-baseline gap-x-2 lg:gap-x-3 font-gensco text-[18px] font-normal tracking-wide leading-tight whitespace-nowrap text-neutral-800">
+        <div className="flex items-baseline gap-x-6 lg:gap-x-3 font-gensco text-[18px] font-normal leading-tight whitespace-nowrap text-neutral-800">
           {showSizes && (
             <>
               {/* Search (the shared index search: filters the list) —
@@ -254,33 +209,58 @@ export default function ESNav() {
                 placeholder="Search..."
                 aria-label={`Search ${mode}`}
                 style={navReveal(navShown, 2).style}
-                className={`hidden w-32 p-0 border-0 bg-transparent outline-none normal-case placeholder:text-neutral-400 ${navReveal(navShown, 2).className}`}
+                className={`hidden w-32 p-0 border-0 bg-transparent outline-none normal-case placeholder:text-neutral-300 ${navReveal(navShown, 2).className}`}
               />
-              {/* Index (and, on works, List / Grid) — at the right of the
-                bar, desktop only (hidden on mobile for now). */}
-              {layoutButtons(
-                `hidden lg:flex ${navReveal(navShown, 3).className}`,
+              {/* Mobile, Index open: "/ List / Grid / Close Index" after Menu
+                  (exhibitions: "/ Close Index") — the current view dark, the
+                  rest grey; tapping one also closes the menu. */}
+              {indexOn && (
+                <span
+                  className="contents"
+                  onClick={() => open && setOpenDesktopNav(false)}
+                >
+                  {indexViews.map((v) => (
+                    <span key={v} className="contents">
+                      <button
+                        type="button"
+                        onClick={() => setWorksLayout(v)}
+                        aria-pressed={worksLayout === v}
+                        className={`lg:hidden cursor-pointer ${worksLayout === v && !open ? "" : "text-neutral-300"}`}
+                      >
+                        {LAYOUT_LABEL[v]}
+                      </button>
+                    </span>
+                  ))}
+                  <button
+                    type="button"
+                    onClick={() => setWorksLayout("image")}
+                    className="lg:hidden cursor-pointer text-neutral-300"
+                  >
+                    Close Index
+                  </button>
+                </span>
+              )}
+              {/* Mobile: the filter after Menu ("Elinor Silow / Menu /
+                  Filter") — with the image feed only; grey until a filter
+                  is set, and while the menu is open (desktop: top right of
+                  the feed). */}
+              {!indexOn && (
+                <>
+                  {/* Tapping it while the menu is open also closes the menu
+                      (the tap still moves to the next category). */}
+                  <span
+                    className="contents"
+                    onClick={() => open && setOpenDesktopNav(false)}
+                  >
+                    <ActiveFilters
+                      allAsFilter
+                      dimWhenInactive
+                      className={`flex lg:hidden ${open ? "text-neutral-300!" : ""} ${navReveal(navShown, 4).className}`}
+                    />
+                  </span>
+                </>
               )}
             </>
-          )}
-          {/* Info: Instagram, at the right of the bar ("IG" on mobile). */}
-          {pathname === "/info" && (
-            <span aria-hidden className="lg:hidden text-neutral-400">
-              /
-            </span>
-          )}
-          {pathname === "/info" && (
-            <a
-              href="https://www.instagram.com/elinorsilow"
-              target="_blank"
-              rel="noopener noreferrer"
-              style={navReveal(navShown, 2).style}
-              aria-label="Instagram"
-              className={`normal-case text-neutral-400 ${navReveal(navShown, 2).className}`}
-            >
-              <span className="lg:hidden">IG</span>
-              <span className="hidden lg:inline">Instagram</span>
-            </a>
           )}
           {showSizes && (
             <button
@@ -307,7 +287,7 @@ export default function ESNav() {
           bar so Menu stays on top to close it) with Works, Exhibitions and
           Info stacked, then Email — above the bar (pb-15: its h-12 plus
           pb-3), which would cover the last line; picking a link closes it. */}
-      {open && !showBack && (
+      {open && !hideNav && (
         <nav className="lg:hidden fixed  bottom-0 left-0 z-[75] flex flex-col items-start justify-between gap-y-0 px-3 pt-3 pb-12 bg-background font-gensco text-[36px] leading-none text-neutral-800 w-full h-full">
           <div className="flex flex-col w-full">
             <div className="flex justify-between w-full text-[18px]">
@@ -329,7 +309,7 @@ export default function ESNav() {
           {/* Works, Exhibitions, Info — centered vertically on the screen. */}
           <div className="absolute left-3 top-1/2 -translate-y-1/2 flex flex-col">
             {VIEW_LINKS.map(({ view, label, href }) => (
-              <Fragment key={view}>
+              <div key={view} className="flex flex-wrap items-baseline gap-x-3">
                 <Link
                   href={href}
                   scroll={false}
@@ -341,18 +321,64 @@ export default function ESNav() {
                 >
                   {label}
                 </Link>
-              </Fragment>
+                {/* The current page's link (Works / Exhibitions): " : Index"
+                    on the same line — tapping it closes the menu. */}
+                {showSizes && view === mode && (
+                  <>
+                    <span aria-hidden>:</span>
+                    {/* Index only (List / Grid / Close Index are in the
+                        bar when it's on); grey until on. */}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setWorksLayout(indexOn ? "image" : "list");
+                        setOpenDesktopNav(false);
+                      }}
+                      aria-pressed={indexOn}
+                      className={`cursor-pointer ${indexOn ? "" : "text-neutral-300"}`}
+                    >
+                      Index
+                    </button>
+                  </>
+                )}
+              </div>
             ))}
           </div>
         </nav>
       )}
-      {/* Mobile: Index (and, on, List / Grid / Close), fixed at the top
-          right of the page (desktop: in the bar). */}
-      {showSizes &&
-        !showBack &&
-        layoutButtons(
-          "fixed top-3 right-3 z-[71] flex lg:hidden font-gensco text-[18px] leading-tight text-neutral-800",
-        )}
+      {/* Desktop: one span fixed at the top right (48px in) — "Elinor Silow
+          Works Exhibitions Info", then on the works / exhibitions pages
+          "Index" (and, on, List / Grid / Close Index) and "Filter" (with the
+          image feed), no separators.
+          The current page dark, the rest grey (mobile: the links and Index
+          in the menu overlay, the filter in the bar). */}
+      {!hideNav && (
+        <div
+          className={`hidden lg:flex fixed top-12 right-12 z-[85] items-baseline gap-x-6 font-gensco text-[18px] leading-tight text-neutral-800`}
+        >
+          <Link href="/works">Elinor Silow</Link>
+          {VIEW_LINKS.map(({ view, label, href }) => (
+            <Link
+              key={view}
+              href={href}
+              scroll={false}
+              onClick={() => setSearch("")}
+              aria-current={pathname === href ? "page" : undefined}
+              className={pathname === href ? "" : "text-neutral-300"}
+            >
+              {label}
+            </Link>
+          ))}
+          {showSizes && (
+            <>
+              {layoutButtons("flex")}
+              {!indexOn && (
+                <ActiveFilters allAsFilter dimWhenInactive className="flex" />
+              )}
+            </>
+          )}
+        </div>
+      )}
       {/* Filter overlay: full height, under the nav (like the menu). */}
       {showSizes && filterOpen && (
         <FilterSettings onClose={() => setFilterOpen(false)} />

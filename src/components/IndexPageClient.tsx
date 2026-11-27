@@ -2,29 +2,17 @@
 
 import { useState, useEffect, useRef, ViewTransition } from "react";
 import { vtName } from "@/lib/viewTransition";
-import {
-  useFirstLoad,
-  REVEAL_IMAGES,
-  REVEAL_FILTER,
-  REVEAL_WAIT,
-  REVEAL_TITLE,
-  TITLE_MS,
-  TYPED_EVENT,
-  useTyped,
-} from "@/lib/firstLoad";
 import { useWorks } from "@/context/WorksContext";
 import { useExhibitions } from "@/context/ExhibitionsContext";
 import { useIndex } from "@/context/IndexContext";
 import { Work, Exhibition } from "../../lib/sanity";
 import LenisScroll from "@/components/LenisScroll";
 import IndexNav from "@/components/IndexNav";
-import TitleBlock from "@/components/TitleBlock";
-import ActiveFilters from "@/components/ActiveFilters";
-import { useCssHeightVar } from "@/lib/useCssHeightVar";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { workSize } from "@/lib/workSize";
-import { useUI, type ImageSize } from "@/context/UIContext";
+import { useUI } from "@/context/UIContext";
+import InfoBlock from "@/components/InfoBlock";
 
 const BATCH = 24;
 
@@ -75,9 +63,19 @@ function exhibitionFeedItem(ex: Exhibition): FeedItem {
     ]
       .filter(Boolean)
       .join(", "),
+    // On the stage: "venue, city", then "year, type".
+    metaLines: [
+      [ex.acf.location, ex.acf.city].filter(Boolean).join(", "),
+      [
+        ex.acf.year,
+        ex.acf.exhibition_type && `${ex.acf.exhibition_type} Exhibition`,
+      ]
+        .filter(Boolean)
+        .join(", "),
+    ].filter(Boolean),
     href: `/exhibitions/${ex.slug}`,
-    // The first three only, the cover included (the rest are on its page).
-    images: exhibitionImageUrls(ex).slice(0, 3),
+    // The cover (the stage shows the first image only).
+    images: exhibitionImageUrls(ex).slice(0, 1),
   };
 }
 
@@ -99,346 +97,145 @@ const GRID_START = [
 // The List view's titles (works and exhibitions alike): stacked, centered,
 // Gensco 36px, normal case (as the mobile menu); each a link (TITLE_LINK).
 const TITLE_LIST =
-  "flex min-h-dvh flex-col items-center lg:items-start justify-start gap-y-0 p-3 font-gensco text-[24px] leading-[1.3] lg:text-[28px] lg:leading-tight normal-case text-center lg:text-left text-neutral-800 ";
-const TITLE_LINK = "hover:text-purple-300 transition-all";
+  "flex min-h-dvh flex-col items-center lg:items-start justify-start gap-y-0 p-3 lg:p-12 font-gensco text-[24px] leading-[1.3] lg:text-[28px] lg:leading-tight normal-case text-center lg:text-left text-neutral-800 ";
+const TITLE_LINK = "hover:text-neutral-400 transition-colors";
 
-// Works / exhibitions as a feed: one item under another, at least a screen
-// tall, its images centered in a column (a work has one, an exhibition all
-// of its own); clicking one opens its page. The title and metadata of the
-// item in view (the one crossing the middle of the screen) are fixed at the
-// bottom left and change as the page scrolls.
-function Feed({
+// Works (and exhibitions) as a stage: the works don't scroll. The page is a screen tall per
+// work (empty scroll space); scrolling down by a screen swaps in the next
+// work, at the same spot — fixed at the top left. The title of the work on top is fixed at the bottom left. Clicking
+// a work opens its page (it zooms in, as from the feed).
+function WorksStage({
   items,
+  total,
   hidden,
-  size,
-  maxW = "max-w-1/2 lg:max-w-1/6",
-  sameWidth = false,
-  align = "center",
-  gap = "",
-  top = "",
-  titleBelow = false,
-  titleAbove = false,
-  titleOnlyMobile = false,
-  fullWidth = false,
-  horizontal = false,
-  onNearEnd,
-  peek = false,
-  titleClassName = "",
-  totalItems,
 }: {
   items: FeedItem[];
-  // How many items match the filters (items may be only the first page).
-  totalItems: number;
+  // How many works there are in all (items may be only the first ones).
+  total: number;
   hidden: boolean;
-  // The images' width limit (a static Tailwind class).
-  maxW?: string;
-  // Every image the same width (maxW wide, at most the screen height less
-  // 4rem).
-  sameWidth?: boolean;
-  // Where each item's images sit: centered (works) or at the left
-  // (exhibitions).
-  align?: "center" | "left";
-  // The space between one item and the next (a static Tailwind class).
-  gap?: string;
-  // The space above the first item (a static Tailwind class).
-  top?: string;
-  // Mobile: each item's title in the flow, just below its images (works),
-  // instead of fixed at the top left (exhibitions).
-  titleBelow?: boolean;
-  // Each item's title in the flow, attached to the top of its first image
-  // (exhibitions) — instead of fixed at the top.
-  titleAbove?: boolean;
-  // Mobile: the fixed title shows the title only, no metadata (works).
-  titleOnlyMobile?: boolean;
-  // Every image the full width of the page, the fixed title over them on
-  // no background (exhibitions).
-  fullWidth?: boolean;
-  // Desktop: every image in one row (the same height), scrolled sideways —
-  // the mouse wheel scrolls it too.
-  horizontal?: boolean;
-  // Sideways: called when the item in view is near the end of `items` (to
-  // load more — the page's "load more" point is out of reach then).
-  onNearEnd?: () => void;
-  // Sideways: the space before each item set so that, with the item before
-  // it at the left edge (px-6), exactly half of it shows at the right edge.
-  peek?: boolean;
-  // Extra classes for the fixed title block (a static Tailwind class).
-  titleClassName?: string;
-  // The image size setting: the images' height limit.
-  size: ImageSize;
 }) {
-  const [active, setActive] = useState(0);
-  // The load reveal, on the site's first load only: images, then the
-  // title, then the filters (with the nav bar).
-  const firstLoad = useFirstLoad();
-  // …the images and filter wait for the title to finish typing.
-  const typed = useTyped(firstLoad);
-  const reveal = (cls: string) =>
-    firstLoad ? (typed ? cls : REVEAL_WAIT) : "";
-  // The title fades in as soon as there's one to show; once it has, the
-  // rest follows (TYPED_EVENT).
-  const titleShown = Boolean(items[active]);
-  useEffect(() => {
-    if (!firstLoad || !titleShown) return;
-    const t = setTimeout(
-      () => window.dispatchEvent(new Event(TYPED_EVENT)),
-      TITLE_MS,
-    );
-    return () => clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [titleShown]);
-  const refs = useRef<(HTMLElement | null)[]>([]);
   const router = useRouter();
-  // The title block's height, as --title-h (exhibition images fit between
-  // it and the nav bar).
-  const titleRef = useRef<HTMLDivElement>(null);
-  useCssHeightVar(titleRef, "--title-h", Boolean(items[active]));
-  // The sideways row (horizontal, desktop).
-  const rowRef = useRef<HTMLDivElement>(null);
-  const [sideways, setSideways] = useState(false);
+  // How many works are on the stage (1 + one per screen scrolled).
+  const [shown, setShown] = useState(1);
+  // Where the fixed info block's text starts (px from the top of the
+  // screen), as --stage-info-top: the work stays at least 48px (gap-12)
+  // above it.
+  const infoRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (!horizontal) return;
-    const mq = window.matchMedia("(min-width: 1024px)");
-    const sync = () => setSideways(mq.matches);
-    sync();
-    mq.addEventListener("change", sync);
-    return () => mq.removeEventListener("change", sync);
-  }, [horizontal]);
-  // Sideways: the mouse wheel (up / down) scrolls the row left / right.
-  useEffect(() => {
-    const row = rowRef.current;
-    if (!sideways || !row) return;
-    const onWheel = (e: WheelEvent) => {
-      e.preventDefault();
-      row.scrollLeft += e.deltaY + e.deltaX;
-    };
-    row.addEventListener("wheel", onWheel, { passive: false });
-    return () => row.removeEventListener("wheel", onWheel);
-  }, [sideways]);
-  useEffect(() => {
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries)
-          if (entry.isIntersecting)
-            setActive(Number((entry.target as HTMLElement).dataset.index));
-      },
-      // A line across the middle of the screen — down the middle of the
-      // row when it scrolls sideways.
-      sideways
-        ? { root: rowRef.current, rootMargin: "0px -50% 0px -50%" }
-        : { rootMargin: "-50% 0px -50% 0px" },
-    );
-    refs.current.forEach((el) => el && observer.observe(el));
-    return () => observer.disconnect();
-  }, [items, sideways]);
-  useEffect(() => {
-    if (sideways && onNearEnd && active >= items.length - 3) onNearEnd();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sideways, active, items.length]);
-  // Peek: each item's width (measured — they're all the same height, but
-  // as wide as their images), and the row's width.
-  const [widths, setWidths] = useState<number[]>([]);
-  // …and the width of the text beside each (title, materials, …).
-  const sideRefs = useRef<(HTMLDivElement | null)[]>([]);
-  const [sideWidths, setSideWidths] = useState<number[]>([]);
-  const [rowWidth, setRowWidth] = useState(0);
-  useEffect(() => {
-    const row = rowRef.current;
-    if (!sideways || !peek || !row) return;
-    const measure = () => {
-      setRowWidth(row.clientWidth);
-      setWidths(refs.current.map((el) => el?.offsetWidth ?? 0));
-      setSideWidths(sideRefs.current.map((el) => el?.offsetWidth ?? 0));
-    };
+    // The block (inside the wrapper), and its first line (the title).
+    const block = infoRef.current?.firstElementChild;
+    const el = block?.firstElementChild;
+    if (!block || !el) return;
+    const root = document.documentElement;
+    const measure = () =>
+      root.style.setProperty(
+        "--stage-info-top",
+        `${el.getBoundingClientRect().top}px`,
+      );
     measure();
     const ro = new ResizeObserver(measure);
-    ro.observe(row);
-    refs.current.forEach((el) => el && ro.observe(el));
-    return () => ro.disconnect();
-  }, [sideways, peek, items]);
-  // The space before item i (i > 0): the row (no padding), less the item
-  // before and half of this one — at least room for the text to the right
-  // of the item before (its width + 12px) and 24px more.
-  // The first work: 24px in from the left edge (pl-6) — so the second's
-  // space is 24px less, to still show half of it on the first screen.
-  const FIRST_INSET = 24;
-  const peekGap = (i: number) => {
-    if (!sideways || !peek) return undefined;
-    if (i === 0) return FIRST_INSET;
-    if (!widths[i - 1] || !widths[i]) return undefined;
-    return Math.max(
-      (sideWidths[i - 1] ?? 0) + 36,
-      rowWidth - widths[i - 1] - widths[i] / 2 - (i === 1 ? FIRST_INSET : 0),
-    );
-  };
-  const current = items[active];
-  const imageClass = fullWidth
-    ? // Mobile: the full width (inside the item's px-3), any height.
-      // Desktop: at most maxW wide and as tall as the screen less the
-      // title bar and the nav bar (their measured heights), keeping
-      // proportions (horizontal: all 70% of the screen tall).
-      `block w-full h-auto lg:w-auto ${maxW} lg:max-h-[calc(100dvh-var(--title-h,0px)-var(--nav-h,0px))] ${horizontal ? "lg:h-[70dvh] lg:max-w-none lg:max-h-none" : ""}`
-    : sameWidth
-      ? // Capped at two-thirds of the screen height (a tall work keeps its
-        // proportions inside the same-width box).
-        `block w-auto h-auto max-h-[62.5vh] ${maxW} object-contain object-left object-top ${align === "left" ? "" : "lg:object-center"} ${horizontal ? "lg:h-[70dvh] lg:w-auto lg:max-w-none lg:max-h-none" : ""}`
-      : // Exhibitions: each image at most the screen's height less the
-        // title block (top) and the nav bar (bottom) — their measured heights.
-        `block w-auto h-auto ${maxW} max-h-[calc(100dvh-var(--title-h,0px)-var(--nav-h,0px))] object-contain ${align === "left" ? "object-left" : ""}`;
+    ro.observe(block);
+    window.addEventListener("resize", measure);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", measure);
+      root.style.removeProperty("--stage-info-top");
+    };
+  }, [shown, items.length]);
+  useEffect(() => {
+    let frame = 0;
+    const update = () =>
+      setShown(
+        Math.max(
+          1,
+          Math.min(
+            items.length,
+            Math.floor(window.scrollY / window.innerHeight) + 1,
+          ),
+        ),
+      );
+    const onScroll = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+    };
+  }, [items.length]);
   return (
-    <>
-      {/* Fixed across the top (Image mode): the current item's title and
-          metadata at the left, the active filters at the right — one row,
-          on the same baseline (items-baseline). Shown even with no items,
-          so the filters can still be changed. */}
-      <div
-        ref={titleRef}
-        // No background (the filter floats over the page); text-neutral-800.
-        className={`fixed top-0 left-0  z-70 w-full bg-transparent text-neutral-800 pointer-events-none flex items-baseline justify-between gap-x-6 pb-3 px-3 pt-3 lg:px-3 lg:pt-3 lg:pb-3  transition-opacity duration-500 ${hidden ? "opacity-0" : "opacity-100"}`}
-      >
-        {current ? (
-          <TitleBlock
-            title={current.title}
-            metadata={current.metadata}
-            titleOnlyMobile={titleOnlyMobile}
-            textWidth="max-w-full pr-1 lg:max-w-xl"
-            // At the top left of the fixed row (not with titleBelow;
-            // peek: mobile only.)
-            className={`pr-24 ${titleBelow || titleAbove ? "hidden" : ""} ${peek ? "lg:hidden" : ""} ${titleClassName} ${firstLoad ? REVEAL_TITLE : ""}`}
-          />
-        ) : (
-          <span />
-        )}
-        {/* The filters, at the top right, 12px from the top (pt-3) —
-            "Filter" for All, then "Filter : Paintings" etc. (mobile and
-            desktop). */}
-        <ActiveFilters
-          allAsFilter
-          // Desktop only (mobile: in the nav bar, after Index).
-          className={`hidden lg:flex absolute top-3 right-3 lg:right-6 shrink-0 pointer-events-auto font-gensco text-[18px] leading-tight text-neutral-800 ${reveal(REVEAL_FILTER)}`}
-        />
-      </div>
-      <div
-        ref={rowRef}
-        // Horizontal (desktop): one row filling the screen, scrolled
-        // sideways (Lenis leaves it alone).
-        data-lenis-prevent={horizontal || undefined}
-        className={`flex flex-col ${gap} ${top} ${horizontal ? `lg:fixed lg:inset-0 lg:flex-row ${peek ? "lg:items-start lg:px-0" : "lg:items-center lg:px-6"} lg:overflow-x-auto lg:overflow-y-hidden` : ""} transition-opacity duration-1000 ${hidden ? "opacity-0" : "opacity-100"} ${reveal(REVEAL_IMAGES)}`}
-      >
-        {items.map((item, i) => (
-          // Not a real link (no address shown in the browser's corner on
-          // hover): clicking (or Enter) opens the item's page.
+    <div
+      className={`transition-opacity duration-1000 ${hidden ? "opacity-0" : "opacity-100"}`}
+    >
+      {/* The scroll space: a screen per work. */}
+      <div aria-hidden style={{ height: `${items.length * 100}dvh` }} />
+      {/* The stage: just the current work (the one before disappears). */}
+      <div className="fixed inset-0 z-0 pointer-events-none">
+        {items.slice(shown - 1, shown).map((item) => (
           <div
             key={item.id}
-            ref={(el) => {
-              refs.current[i] = el;
-            }}
-            data-index={i}
-            style={{ marginLeft: peekGap(i) }}
             role="link"
             tabIndex={0}
+            aria-label={item.title}
             onClick={() => router.push(item.href)}
             onKeyDown={(e) => {
               if (e.key === "Enter") router.push(item.href);
             }}
-            aria-label={item.title}
-            // Mobile, titleBelow: from the top left (pt-3), the title just
-            // below the images; otherwise centered
-            // in the screen (desktop: or at the left, align="left").
-            // fullWidth: the images stacked, px-6 at the sides, gap-y-6
-            // between (gap-y-3 on desktop) — no minimum height.
-            className={`flex flex-col items-start ${align === "left" ? "" : "lg:items-center"} ${fullWidth ? `px-3 ${horizontal ? "gap-y-6 lg:flex-row lg:items-center lg:shrink-0 lg:px-0 lg:gap-x-[50vw]" : "gap-y-3"}` : `min-h-dvh px-3 ${titleBelow ? "" : "lg:gap-y-6"} ${horizontal ? "lg:min-h-0 lg:shrink-0 lg:px-0" : titleBelow ? "" : "lg:px-6"} ${peek ? "lg:relative lg:items-start lg:justify-start lg:pt-6" : ""} ${titleBelow ? "justify-start gap-y-3 lg:pt-[var(--title-h,0px)]" : sameWidth ? "justify-start gap-y-3 pt-[var(--title-h,0px)]" : "justify-center gap-y-3"} ${item.images.length > 1 ? (titleBelow ? "lg:py-6" : "py-6") : ""}`} cursor-pointer`}
+            className="absolute top-12 left-12 flex flex-col items-start pointer-events-auto cursor-pointer"
           >
-            {/* titleBelow: one row at the left of the page (mobile and
-                desktop) — the title block (mobile: the title only), then
-                the work, its bottom on the baseline of the title block's
-                last line (items-baseline-last). */}
-            <div
-              className={
-                titleBelow
-                  ? `flex flex-col items-start gap-y-3 lg:flex-row lg:flex-nowrap lg:items-baseline-last lg:gap-x-3 w-full max-w-full self-start font-gensco text-[18px] leading-tight text-left text-neutral-800`
-                  : "contents"
-              }
-            >
-              {/* titleBelow: "Title, metadata" then the IMAGE — desktop in
-                  one row on one baseline (the image's bottom); mobile the
-                  title just below the image, attached to its bottom. */}
-              {titleBelow && (
-                // One run of text: "Title, metadata" (the image right after
-                // it; mobile: below, when it doesn't fit).
-                <span className="order-2 lg:order-1 min-w-0 lg:max-w-1/2">
-                  <span className="lg:uppercase">{item.title}</span>
-                  {/* Mobile: the title only; desktop: ", metadata" too. */}
-                  {item.metadata && (
-                    <span className="hidden lg:inline">, {item.metadata}</span>
-                  )}
-                </span>
-              )}
-              <div
-                className={
-                  titleBelow ? "order-1 lg:order-3 w-fit max-w-full min-w-0" : "contents"
-                }
-              >
-                {/* titleAbove: the title and metadata just above the first
-                    image, at the left of the page (12px in). */}
-                {titleAbove && (
-                  <TitleBlock
-                    title={item.title}
-                    metadata={item.metadata}
-                    // Mobile: the title only, in normal case (as on works).
-                    titleOnlyMobile
-                    className={`self-start -mb-2 pl-12 pr-3 lg:px-0 max-lg:[&>:first-child]:normal-case ${titleClassName}`}
-                  />
-                )}
-                {item.images.map((src, j) => {
-                  // eslint-disable-next-line @next/next/no-img-element
-                  const img = (
-                    <img
-                      key={src}
-                      src={`${src}?h=1600&auto=format`}
-                      alt={j === 0 ? item.title : ""}
-                      loading={i < 2 && j === 0 ? "eager" : "lazy"}
-                      draggable={false}
-                      className={
-                        titleBelow
-                          ? imageClass.replace(maxW, "max-w-full")
-                          : imageClass
-                      }
-                    />
-                  );
-                  // The first image zooms into (and back out of) the page.
-                  const first = (
-                    <ViewTransition key={src} name={vtName(item.href)}>
-                      {img}
-                    </ViewTransition>
-                  );
-                  return j === 0 ? first : img;
-                })}
-                {/* Peek (desktop): to the right of the image, level with its
-                top — "TITLE, materials, dimensions, year" on one line;
-                out of the flow, so the item is as wide as the image only. */}
-                {peek && (
-                  <div
-                    ref={(el) => {
-                      sideRefs.current[i] = el;
-                    }}
-                    className="hidden lg:flex flex-col absolute left-full top-6 ml-3 w-max max-w-none whitespace-nowrap font-gensco text-[24px] leading-tight text-left text-neutral-800"
-                  >
-                    {/* "TITLE, materials, dimensions, year" — one line. */}
-                    <p>
-                      <span className="uppercase">{item.title}</span>
-                      {(item.metaLines ?? [item.metadata]).map((line) => (
-                        <span key={line}>, {line}</span>
-                      ))}
-                    </p>
-                  </div>
-                )}
-              </div>
-            </div>
+            {item.images[0] && (
+              <ViewTransition name={vtName(item.href)}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={`${item.images[0]}?h=1600&auto=format`}
+                  alt={item.title}
+                  draggable={false}
+                  className="block w-auto h-auto max-h-[min(62.5vh,calc(var(--stage-info-top,100dvh)-3rem-3rem))] max-w-[calc(100vw-6rem)] object-contain"
+                />
+              </ViewTransition>
+            )}
           </div>
         ))}
       </div>
-    </>
+      {/* Fixed at the bottom left (desktop: p-12 from the corner; mobile:
+          left-6, above the nav bar): the current work's title, (gap-6) its materials and
+          "dimensions, year", then (gap-6) the counter — "3": which work. */}
+      {items[shown - 1] && (
+        <div ref={infoRef} className="contents">
+          <InfoBlock
+            title={items[shown - 1].title}
+            lines={items[shown - 1].metaLines ?? []}
+            // Mobile: above the nav bar (its 48px), still p-12.
+            className="max-lg:bottom-12!"
+          >
+            {/* Twice the gap above it (gap-6 + mt-6). */}
+            <p className="mt-6">{shown}</p>
+          </InfoBlock>
+        </div>
+      )}
+      {/* The total, "/ 52", fixed at the bottom right, 48px in (mobile:
+          above the nav bar), light. */}
+      {total > 0 && (
+        <p className="fixed right-12 bottom-24 lg:bottom-12 z-10 font-gensco text-[18px] leading-tight text-neutral-300 pointer-events-none">
+          / {total}
+        </p>
+      )}
+      {/* The next work's image, loaded ahead (hidden), so it's there the
+          moment it's swapped in. */}
+      {items[shown]?.images[0] && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          aria-hidden
+          alt=""
+          src={`${items[shown].images[0]}?h=1600&auto=format`}
+          className="hidden"
+        />
+      )}
+    </div>
   );
 }
 
@@ -453,13 +250,7 @@ export default function IndexPageClient() {
     sizeFilter,
     shuffleSeed,
   } = useIndex();
-  // Image size (S / M / L): a site-wide setting, kept in UIContext. Each
-  // view starts at L.
-  const { imageSize, setImageSize, siteReveal } = useUI();
-  useEffect(() => {
-    setImageSize("L");
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mode]);
+  const { siteReveal } = useUI();
   const [visibleCount, setVisibleCount] = useState(BATCH);
   const sentinelRef = useRef<HTMLDivElement>(null);
 
@@ -600,7 +391,7 @@ export default function IndexPageClient() {
                 // Desktop: 32 columns, 6 works per row, each 2 columns wide
                 // with 4 empty columns between (see GRID_START) — all the
                 // same width, the first and last at the edges.
-                className="relative grid grid-cols-4 lg:grid-cols-32 gap-x-0 gap-y-36 lg:gap-y-36 px-3 pt-3 pb-24 items-start"
+                className="relative grid grid-cols-4 lg:grid-cols-32 gap-x-0 gap-y-36 lg:gap-y-36 px-3 pt-3 pb-24 lg:px-12 lg:pt-30 items-start"
               >
                 {/* About the archive — absolute at the top left (scrolls
                     away with the page); in the title block's type. */}
@@ -635,27 +426,13 @@ export default function IndexPageClient() {
                 ))}
               </div>
             )}
-            {/* Works as a feed (Image). */}
+            {/* Works as a stage (Image): each screen of scrolling places
+                the next work on top of the ones before, at the top left. */}
             {mode === "works" && worksLayout === "image" && (
-              <Feed
+              <WorksStage
                 items={visibleWorks.slice(0, visibleCount).map(workFeedItem)}
-                totalItems={visibleWorks.length}
-                // Works: mobile at most two-thirds of the screen wide;
-                // desktop 62.5vh tall, any width (up to the page).
-                maxW="max-w-2/3 lg:max-w-full"
-                sameWidth
-                // Each work's title just below it (mobile: the title only —
-                // the rest is on the work's page).
-                titleBelow
-                titleOnlyMobile
-                // 12px above the first work (desktop: 96px).
-                top="mt-3 lg:mt-24"
-                // The title block at most 2/3 of the screen on mobile (clear of
-                // the filters, top right), max-w-5xl on desktop (! beats its
-                // max-w-6xl).
-                titleClassName="max-w-full lg:max-w-5xl!"
+                total={visibleWorks.length}
                 hidden={siteReveal === "covered"}
-                size={imageSize}
               />
             )}
             {/* Exhibitions in the index (List; also if Grid is still set
@@ -676,30 +453,17 @@ export default function IndexPageClient() {
                 ))}
               </ul>
             )}
-            {/* Exhibitions as a feed. */}
+            {/* Exhibitions as a stage, as the works: each screen of
+                scrolling swaps in the next exhibition's cover image at the
+                top left; its title, details and counter at the bottom
+                left. */}
             {mode === "exhibitions" && worksLayout === "image" && (
-              <Feed
+              <WorksStage
                 items={visibleExhibitions
                   .slice(0, visibleCount)
                   .map(exhibitionFeedItem)}
-                totalItems={visibleExhibitions.length}
-                maxW="max-w-full lg:max-w-3/4"
-                // Mobile: every image the full page width (less px-3);
-                // desktop: at most 3/4 wide and fitting the screen. Between
-                // exhibitions: half a screen (gap-y-[50vh]).
-                fullWidth
-                gap="gap-y-[50vh]"
-                // Each exhibition's title attached to the top of its first
-                // image (not fixed).
-                titleAbove
-                // 96px of space above the first exhibition.
-                top="mt-24"
-                // The title block at most 2/3 of the screen on mobile (clear of
-                // the filters, top right), max-w-5xl on desktop (! beats its
-                // max-w-6xl).
-                titleClassName="max-w-full lg:max-w-5xl!"
+                total={visibleExhibitions.length}
                 hidden={siteReveal === "covered"}
-                size={imageSize}
               />
             )}
 

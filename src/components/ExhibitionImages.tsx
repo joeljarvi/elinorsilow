@@ -25,6 +25,7 @@ export default function ExhibitionImages({
   intro,
   outro,
   transitionName,
+  top = PAGE_TOP,
 }: {
   images: { url: string; alt?: string; caption?: string }[];
   title: string;
@@ -35,6 +36,8 @@ export default function ExhibitionImages({
   // The first image's view-transition name (vtName of the page's href): it
   // zooms in from the exhibitions feed, and back out.
   transitionName?: string;
+  // The space above the first image (default PAGE_TOP).
+  top?: string;
 }) {
   const [open, setOpen] = useState<number | null>(null);
   // The page's images, for the lightbox's morph.
@@ -81,7 +84,7 @@ export default function ExhibitionImages({
   // An image's caption (from Sanity), under it.
   const caption = (i: number) =>
     images[i].caption ? (
-      <figcaption className="shrink-0 w-full max-w-full lg:max-w-xl mx-auto pt-1 font-gensco text-[14px] lg:text-[16px] leading-tight text-neutral-800">
+      <figcaption className="shrink-0 w-full max-w-full lg:max-w-xl pt-1 font-gensco text-[14px] lg:text-[16px] leading-tight text-neutral-800">
         {images[i].caption}
       </figcaption>
     ) : null;
@@ -94,15 +97,15 @@ export default function ExhibitionImages({
           two share a box as wide as the image (w-fit, centered), so the
           intro starts at the image's left edge; the intro (and the caption)
           take that width without widening it (w-0 min-w-full). */}
-      <div className={`w-full flex flex-col items-center ${PAGE_TOP}`}>
-        <div className="w-full lg:w-fit flex flex-col gap-y-3">
+      <div className={`w-full flex flex-col items-start ${top}`}>
+        <div className="w-full lg:w-fit flex flex-col gap-y-6">
           {intro && <div className="lg:w-0 lg:min-w-full">{intro}</div>}
           {images[0] && (
             <figure className="w-full flex flex-col">
               <button
                 type="button"
                 onClick={() => openAt(0)}
-                className="w-full flex justify-center cursor-zoom-in"
+                className="w-full flex justify-start cursor-zoom-in"
               >
                 <ViewTransition name={transitionName}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -126,23 +129,23 @@ export default function ExhibitionImages({
           )}
         </div>
       </div>
-      {/* The rest, one under another, gap-y-3 apart (mobile and
+      {/* The rest, one under another, gap-y-12 apart (mobile and
           desktop) — each at most the screen less 6rem, with its caption;
           after the last, the outro. Desktop: each in a box as wide as the
           image (as the first), so the caption / outro start at its left
           edge. */}
-      <div className="flex flex-col gap-y-3 w-full pt-3">
+      <div className="flex flex-col gap-y-6 lg:gap-y-12 w-full pt-6 lg:pt-12">
         {images.slice(1).map((img, k) => {
           const i = k + 1;
           return (
             <figure
               key={img.url}
-              className="w-full lg:w-fit lg:mx-auto flex flex-col"
+              className="w-full lg:w-fit flex flex-col"
             >
               <button
                 type="button"
                 onClick={() => openAt(i)}
-                className="flex justify-center w-full cursor-zoom-in"
+                className="flex justify-start w-full cursor-zoom-in"
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
@@ -157,7 +160,7 @@ export default function ExhibitionImages({
               </button>
               <div className="lg:w-0 lg:min-w-full">{caption(i)}</div>
               {outro && i === images.length - 1 && (
-                <div className="lg:w-0 lg:min-w-full pt-3">{outro}</div>
+                <div className="lg:w-0 lg:min-w-full pt-6">{outro}</div>
               )}
             </figure>
           );

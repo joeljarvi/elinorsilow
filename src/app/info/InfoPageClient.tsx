@@ -282,7 +282,7 @@ export default function InfoPageClient({
 
       {/* Everything below the title — contact, then the sections — in one
           column, 24px. */}
-      <div className="flex flex-col max-w-4xl pl-3 pr-12 lg:px-3 pt-3 lg:pt-3 pb-24 font-gensco text-[18px] lg:text-[24px] leading-tight">
+      <div className="flex flex-col max-w-4xl pl-3 pr-12 pt-3 pb-24 lg:p-12 font-gensco text-[18px] lg:text-[24px] leading-tight">
         {sections.map((section) => (
           <div key={section.key} className="flex flex-col mb-6">
             <h2 className="font-gensco normal-case text-[18px] lg:text-[24px] leading-tight indent-0 mb-3 lg:indent-0 lg:mb-3">
