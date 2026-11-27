@@ -264,6 +264,16 @@ export default function ESNav() {
               )}
             </>
           )}
+          {/* Mobile: Instagram, at the end of the bar. */}
+          <a
+            href="https://www.instagram.com/elinorsilow"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Instagram"
+            className="lg:hidden normal-case text-neutral-300"
+          >
+            IG
+          </a>
           {showSizes && (
             <button
               type="button"
@@ -291,7 +301,7 @@ export default function ESNav() {
           pb-3), which would cover the last line; picking a link closes it. */}
       {open && !hideNav && (
         <nav className="lg:hidden fixed  bottom-0 left-0 z-[75] flex flex-col items-start justify-between gap-y-0 px-6 pt-6 pb-[calc(var(--nav-h,3.5rem)+1.5rem)] bg-background font-gensco text-[36px] leading-none text-neutral-800 w-full h-full">
-          <div className="flex flex-col w-full">
+          <div className="flex flex-col gap-y-1.5 w-full">
             <div className="flex justify-between w-full text-[18px]">
               <span>Email</span> <span>:</span>
               <a href="mailto:elinor.silow@gmail.com">elinor.silow@gmail.com</a>
@@ -309,7 +319,7 @@ export default function ESNav() {
             </div>
           </div>
           {/* Works, Exhibitions, Info — centered vertically on the screen. */}
-          <div className="absolute left-6 top-1/2 -translate-y-1/2 flex flex-col">
+          <div className="absolute left-6 top-1/2 -translate-y-1/2 flex flex-col gap-y-1.5">
             {VIEW_LINKS.map(({ view, label, href }) => (
               <div key={view} className="flex flex-wrap items-baseline gap-x-3">
                 <Link
@@ -371,6 +381,16 @@ export default function ESNav() {
               {label}
             </Link>
           ))}
+          {/* Instagram, after Info. */}
+          <a
+            href="https://www.instagram.com/elinorsilow"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Instagram"
+            className="text-neutral-300"
+          >
+            IG
+          </a>
           {showSizes && (
             <>
               {layoutButtons("flex")}

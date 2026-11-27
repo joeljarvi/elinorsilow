@@ -7,9 +7,9 @@ import { useExhibitions } from "@/context/ExhibitionsContext";
 
 // The pages with a loader, and what it says.
 const LABELS: Record<string, string> = {
-  "/works": "Elinor Silow : Works",
-  "/exhibitions": "Elinor Silow : Exhibitions",
-  "/info": "Elinor Silow : Info",
+  "/works": "Works",
+  "/exhibitions": "Exhibitions",
+  "/info": "Info",
 };
 
 // At least this long on screen, then a FADE_MS fade.
@@ -72,10 +72,13 @@ export default function PageLoader() {
   return (
     <div
       aria-hidden
-      className={`fixed inset-0 z-[95] flex items-center justify-center bg-background font-gensco text-[18px] leading-tight text-neutral-800 transition-opacity ${state === "fading" ? "opacity-0 pointer-events-none" : "opacity-100"}`}
+      className={`fixed inset-0 z-[95] flex items-center justify-center gap-x-6 lg:gap-x-12 bg-background font-gensco text-[18px] lg:text-[28px] leading-tight text-neutral-800 transition-opacity ${state === "fading" ? "opacity-0 pointer-events-none" : "opacity-100"}`}
       style={{ transitionDuration: `${FADE_MS}ms` }}
     >
-      {text}
+      {/* "Elinor Silow", ":", the page — gap-6 between each (desktop gap-12). */}
+      <span>Elinor Silow</span>
+      <span>:</span>
+      <span>{text}</span>
     </div>
   );
 }

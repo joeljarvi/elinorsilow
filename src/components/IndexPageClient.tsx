@@ -97,13 +97,18 @@ const GRID_START = [
 // The List view's titles (works and exhibitions alike): stacked, centered,
 // Gensco 36px, normal case (as the mobile menu); each a link (TITLE_LINK).
 const TITLE_LIST =
-  "flex min-h-dvh flex-col items-center lg:items-start justify-start gap-y-0 p-3 lg:p-12 font-gensco text-[24px] leading-[1.3] lg:text-[28px] lg:leading-tight normal-case text-center lg:text-left text-neutral-800 ";
+  "flex min-h-dvh flex-col items-center lg:items-start justify-start gap-y-0 p-3 pt-6 lg:p-12 font-gensco text-[24px] leading-[1.3] lg:text-[28px] lg:leading-tight normal-case text-center lg:text-left text-neutral-800 ";
 const TITLE_LINK = "hover:text-neutral-400 transition-colors";
 
-// Works (and exhibitions) as a stage: the works don't scroll. The page is a screen tall per
-// work (empty scroll space); scrolling down by a screen swaps in the next
-// work, at the same spot — fixed at the top left. The title of the work on top is fixed at the bottom left. Clicking
-// a work opens its page (it zooms in, as from the feed).
+// How far to scroll (a fraction of the screen's height) to swap in the next
+// work on the stage.
+const STAGE_STEP = 0.4;
+
+// Works (and exhibitions) as a stage: the works don't scroll. The page is
+// empty scroll space, STAGE_STEP of a screen per work; scrolling that far
+// swaps in the next work, at the same spot — fixed at the top left. Its
+// title and details are fixed at the bottom left. Clicking a work opens its
+// page (it zooms in).
 function WorksStage({
   items,
   total,
@@ -150,7 +155,7 @@ function WorksStage({
           1,
           Math.min(
             items.length,
-            Math.floor(window.scrollY / window.innerHeight) + 1,
+            Math.floor(window.scrollY / (window.innerHeight * STAGE_STEP)) + 1,
           ),
         ),
       );
@@ -171,8 +176,12 @@ function WorksStage({
     <div
       className={`transition-opacity duration-1000 ${hidden ? "opacity-0" : "opacity-100"}`}
     >
-      {/* The scroll space: a screen per work. */}
-      <div aria-hidden style={{ height: `${items.length * 100}dvh` }} />
+      {/* The scroll space: STAGE_STEP of a screen per work (plus a screen,
+          so the last one can be reached). */}
+      <div
+        aria-hidden
+        style={{ height: `${(items.length - 1) * STAGE_STEP * 100 + 100}dvh` }}
+      />
       {/* The stage: just the current work (the one before disappears). */}
       <div className="fixed inset-0 z-0 pointer-events-none">
         {items.slice(shown - 1, shown).map((item) => (
