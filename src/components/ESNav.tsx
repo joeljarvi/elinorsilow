@@ -264,16 +264,18 @@ export default function ESNav() {
               )}
             </>
           )}
-          {/* Mobile: Instagram, at the end of the bar. */}
-          <a
-            href="https://www.instagram.com/elinorsilow"
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label="Instagram"
-            className="lg:hidden normal-case text-neutral-300"
-          >
-            IG
-          </a>
+          {/* Mobile, Info page only: Instagram, at the end of the bar. */}
+          {pathname === "/info" && (
+            <a
+              href="https://www.instagram.com/elinorsilow"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Instagram"
+              className="lg:hidden normal-case text-neutral-300"
+            >
+              IG
+            </a>
+          )}
           {showSizes && (
             <button
               type="button"
@@ -319,7 +321,7 @@ export default function ESNav() {
             </div>
           </div>
           {/* Works, Exhibitions, Info — centered vertically on the screen. */}
-          <div className="absolute left-6 top-1/2 -translate-y-1/2 flex flex-col gap-y-1.5">
+          <div className="absolute left-6 top-1/2 -translate-y-1/2 flex flex-col gap-y-0">
             {VIEW_LINKS.map(({ view, label, href }) => (
               <div key={view} className="flex flex-wrap items-baseline gap-x-3">
                 <Link
