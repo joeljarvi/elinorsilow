@@ -136,10 +136,10 @@ export default function ESNav() {
         <button
           type="button"
           onClick={goBack}
-          // 48px in from the corner, on every screen: a work's page at the
-          // bottom right (level with its title block), an exhibition's at
-          // the top right.
-          className={`fixed ${workPage ? "bottom-12" : "top-12"} right-12 z-80 font-gensco text-[18px] leading-tight text-neutral-300 cursor-pointer`}
+          // 48px in from the corner, on every screen: top right, except on
+          // a work's page on mobile (bottom right, level with its title
+          // block).
+          className={`fixed ${workPage ? "bottom-12 lg:bottom-auto lg:top-12" : "top-12"} right-12 z-80 font-gensco text-[18px] leading-tight text-neutral-300 cursor-pointer`}
         >
           Close
         </button>

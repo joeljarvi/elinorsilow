@@ -102,7 +102,7 @@ const TITLE_LINK = "hover:text-neutral-400 transition-colors";
 
 // How far to scroll (a fraction of the screen's height) to swap in the next
 // work on the stage.
-const STAGE_STEP = 0.4;
+const STAGE_STEP = 0.6;
 
 // Works (and exhibitions) as a stage: the works don't scroll. The page is
 // empty scroll space, STAGE_STEP of a screen per work; scrolling that far
