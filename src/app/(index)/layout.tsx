@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { connection } from "next/server";
-import { getAllPress, getShortBio } from "../../../lib/sanity";
+import { getAllPress, getBiography } from "../../../lib/sanity";
 import IndexViews from "@/components/IndexViews";
 
 // /works, /exhibitions and /info: one layout, which shows
@@ -16,7 +16,8 @@ export default async function IndexLayout({
   children: ReactNode;
 }) {
   await connection();
-  const [bio, press] = await Promise.all([getShortBio(), getAllPress()]);
+  // The Info page's bio: the Biography document (rich text, with links).
+  const [bio, press] = await Promise.all([getBiography(), getAllPress()]);
   return (
     <>
       <IndexViews bio={bio} press={press} />

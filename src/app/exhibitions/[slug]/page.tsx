@@ -69,15 +69,13 @@ export default async function ExhibitionPage({ params }: Props) {
     </>
   );
   return (
-    <main className="flex flex-col px-6 lg:pl-12 lg:pr-3 pb-3 text-neutral-800">
+    <main className="flex flex-col px-12 pb-3 text-neutral-800">
       {/* At the top of the page, in the flow (the images start below it):
           the title, then (gap-6) "venue, city" and "year, type" — as on the
           exhibitions stage. */}
       <InfoBlock
         heading
         top
-        // Mobile: 48px from the edges (the page's px-6 + px-6).
-        className="max-lg:px-6"
         title={ex.title.rendered}
         lines={[
           [ex.acf.location, ex.acf.city].filter(Boolean).join(", "),
@@ -89,10 +87,10 @@ export default async function ExhibitionPage({ params }: Props) {
             .join(", "),
         ]}
       />
-      {/* Back to top, Prev / Next — one span, fixed at the bottom right
-          (48px in), once scrolled to the end of the page. */}
+      {/* Once scrolled to the end of the page (48px in from the corners):
+          Back to top at the bottom left, Prev / Next at the bottom right. */}
+      <ScrollToTop className="fixed bottom-12 left-12 z-80 font-gensco text-[18px] leading-tight text-neutral-800" />
       <ShowAtBottom className="flex fixed bottom-12 right-12 z-80 items-baseline gap-x-3 font-gensco text-[18px] leading-tight text-neutral-800">
-        <ScrollToTop always />
         {prevNext}
       </ShowAtBottom>
       {/* The description, then all the images, one under another — centered,
@@ -109,7 +107,7 @@ export default async function ExhibitionPage({ params }: Props) {
           // description, then the credits.
           outro={
             (ex.acf.description || ex.acf.credits) && (
-              <div className="flex flex-col gap-y-6 max-lg:px-6 pb-24">
+              <div className="flex flex-col gap-y-6 pb-24">
                 {ex.acf.description && (
                   <p className="w-full max-w-full lg:max-w-xl whitespace-pre-line lg:text-justify font-gensco text-[18px] leading-tight">
                     {ex.acf.description}

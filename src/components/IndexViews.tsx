@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import type { Press } from "../../lib/sanity";
+import type { BioBlocks, Press } from "../../lib/sanity";
 import IndexPageClient from "./IndexPageClient";
 import InfoPageClient from "@/app/info/InfoPageClient";
 import { useIndex } from "@/context/IndexContext";
@@ -12,7 +12,7 @@ export default function IndexViews({
   bio,
   press,
 }: {
-  bio: string;
+  bio: BioBlocks | string;
   press: Press[];
 }) {
   const { mode: view } = useIndex();

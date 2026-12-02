@@ -49,6 +49,7 @@ export default defineType({
       options: {
         list: [
           { title: "Solo Exhibition", value: "Solo Exhibition" },
+          { title: "Duo Exhibition", value: "Duo Exhibition" },
           { title: "Group Exhibition", value: "Group Exhibition" },
         ],
       },

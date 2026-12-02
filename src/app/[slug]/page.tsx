@@ -1,8 +1,15 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getWorkBySlug } from "../../../lib/sanity";
+import {
+  getAllExhibitions,
+  getAllWorks,
+  getWorkBySlug,
+} from "../../../lib/sanity";
+import Link from "next/link";
 import BackdropClose from "@/components/BackdropClose";
 import InfoBlock from "@/components/InfoBlock";
+import WorkLightbox from "@/components/WorkLightbox";
+import WorkPrevNext from "@/components/WorkPrevNext";
 import { ViewTransition } from "react";
 import { vtName } from "@/lib/viewTransition";
 
@@ -17,12 +24,40 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-// A work's own page: the work centered in the viewport, its title,
-// materials and "dimensions, year" fixed at the bottom left (as on the
-// works stage), Close at the bottom right. Clicking anywhere but the image goes back to the list.
+// A work's own page: its title, materials, "dimensions, year" and
+// "Featured in : …" at the top left, the work below (mobile: the work on
+// top, the text below) — always 96px apart; Copy Link / Close at the top
+// right (mobile: bottom right). Clicking anywhere but the image goes back to the list.
 export default async function WorkPage({ params }: Props) {
-  const work = await getWorkBySlug((await params).slug);
+  const [work, exhibitions, all] = await Promise.all([
+    getWorkBySlug((await params).slug),
+    getAllExhibitions(),
+    getAllWorks(),
+  ]);
   if (!work) notFound();
+  // Prev / Next: the works in the stage's order (as dragged in the Studio;
+  // any not ranked yet after, newest first), wrapping around.
+  const works = [...all].sort((a, b) => {
+    if (a.orderRank && b.orderRank)
+      return a.orderRank < b.orderRank ? -1 : a.orderRank > b.orderRank ? 1 : 0;
+    if (a.orderRank) return -1;
+    if (b.orderRank) return 1;
+    return b.date.localeCompare(a.date);
+  });
+  const at = works.findIndex((w) => w.id === work.id);
+  const step = (by: number) =>
+    works.length > 1 && at !== -1
+      ? works[(at + by + works.length) % works.length]
+      : null;
+  const prev = step(-1);
+  const next = step(1);
+  // "Featured in …": the exhibition named on the work (a title), linked to
+  // its page when there is one with that title.
+  const featuredIn = work.acf.exhibition?.trim();
+  const norm = (t: string) => t.trim().toLowerCase();
+  const featuredSlug = featuredIn
+    ? exhibitions.find((e) => norm(e.title.rendered) === norm(featuredIn))?.slug
+    : undefined;
   const lines = [
     work.acf.materials,
     [work.acf.dimensions, work.acf.year].filter(Boolean).join(", "),
@@ -30,29 +65,66 @@ export default async function WorkPage({ params }: Props) {
   return (
     <BackdropClose
       fallback="/works"
-      // The image at the top (mobile) / centered in the screen (desktop).
-      className="relative h-dvh flex flex-col items-center justify-start lg:justify-center text-neutral-800 cursor-pointer"
+      // A column, px-12: desktop the text block on top, then the work;
+      // mobile the work on top, then the text — at least 96px (gap-24)
+      // between them, the work filling (and shrinking to) what's left.
+      className="relative h-dvh flex flex-col px-12 text-neutral-800 cursor-pointer"
     >
-      {/* The work, centered. Mobile: the full width (p-6 from the edges),
-          at most a screen tall; desktop: px-3, at most the screen less
-          256px tall. */}
+      {/* The work, in the flow: desktop centered in the space below the
+          text (96px under it, 48px from the bottom); mobile at the top
+          (p-12), the text below. Clicking it opens the lightbox. */}
       {work.image_url && (
-        <div className="w-full p-6 lg:w-auto lg:max-w-full lg:p-0 lg:px-3">
+        <div className="order-1 lg:order-2 flex-1 min-h-0 flex items-start lg:items-center justify-start lg:justify-center pt-12 lg:pt-0 mb-24 lg:mt-24 lg:mb-12">
           {/* The same image as in the feed / grid (by name): it zooms in
               from there, and back out on the way back. */}
           <ViewTransition name={vtName(`/${work.slug}`)}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
+            {/* Clicking it opens it full screen (WorkLightbox). */}
+            <WorkLightbox
               src={`${work.image_url}?h=2000&auto=format`}
               alt={work.title.rendered}
-              className="block w-full lg:w-auto h-auto max-w-full max-h-[calc(100dvh-3rem)] lg:max-h-[calc(100dvh-16rem)] object-contain cursor-default"
+              id="work-image"
+              className="block max-lg:w-full w-auto h-auto max-w-full max-h-full object-contain object-left-top lg:object-top"
             />
           </ViewTransition>
         </div>
       )}
-      {/* Fixed at the bottom left (p-12): the title, then (gap-6)
-          materials and "dimensions, year" — as on the works stage. */}
-      <InfoBlock heading title={work.title.rendered} lines={lines} />
+      {/* The text block (wrapping, at most max-w-md): the title, then
+          (gap-6) materials and "dimensions, year", then (gap-6) "Featured
+          in : …" when the work has an exhibition. Desktop at the top left;
+          mobile at the bottom. */}
+      <InfoBlock
+        heading
+        title={work.title.rendered}
+        lines={lines}
+        top
+        // Mobile: clear of Copy Link / Close at the bottom right (pb-24).
+        className="order-2 lg:order-1 shrink-0 max-w-md pt-0! pb-36! lg:pt-12! lg:pb-0!"
+      >
+        {/* "Featured in : …" (when the work has an exhibition), after
+            (gap-6) — wrapping within the block's width. */}
+        {featuredIn && (
+          <p className="flex flex-wrap items-baseline gap-x-3 ">
+            <span>Featured in</span>
+            <span>:</span>
+            {featuredSlug ? (
+              <Link
+                href={`/exhibitions/${featuredSlug}`}
+                className="pointer-events-auto underline underline-offset-4 decoration-1"
+              >
+                {featuredIn}
+              </Link>
+            ) : (
+              <span>{featuredIn}</span>
+            )}
+          </p>
+        )}
+      </InfoBlock>
+      {/* Prev / Next work, at the right — level with the work's bottom
+          edge (desktop); mobile just above Copy Link / Close. */}
+      <WorkPrevNext
+        prev={prev && { slug: prev.slug, title: prev.title.rendered }}
+        next={next && { slug: next.slug, title: next.title.rendered }}
+      />
     </BackdropClose>
   );
 }

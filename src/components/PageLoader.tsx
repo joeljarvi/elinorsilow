@@ -9,7 +9,6 @@ import { useExhibitions } from "@/context/ExhibitionsContext";
 const LABELS: Record<string, string> = {
   "/works": "Works",
   "/exhibitions": "Exhibitions",
-  "/info": "Info",
 };
 
 // At least this long on screen, then a FADE_MS fade.
@@ -41,7 +40,9 @@ export default function PageLoader() {
     const from = prevPath.current;
     prevPath.current = pathname;
     if (!label) return setState("off");
-    if (from === null || from in LABELS) {
+    // From another of the index pages (Info included — it just has no
+    // loader of its own), or the first load.
+    if (from === null || from in LABELS || from === "/info") {
       setText(label);
       setState("on");
       shownAt.current = performance.now();

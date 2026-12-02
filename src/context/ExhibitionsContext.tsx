@@ -20,7 +20,7 @@ import {
 import { useDebounce } from "use-debounce";
 
 export type ExhibitionSort = "year" | "year-oldest" | "title" | "type";
-export type ExCategory = "all" | "solo" | "group";
+export type ExCategory = "all" | "solo" | "duo" | "group";
 export type ExSort = "year-latest" | "year-oldest" | "title";
 
 type ExhibitionsContextType = {
@@ -174,6 +174,7 @@ export function ExhibitionsProvider({ children }: { children: ReactNode }) {
 const CAT_TO_TYPE: Record<ExCategory, string | null> = {
     all: null,
     solo: "Solo",
+    duo: "Duo",
     group: "Group",
   };
 

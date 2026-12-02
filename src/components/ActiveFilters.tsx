@@ -18,10 +18,13 @@ const WORK_CATEGORY_STEPS = [
   { value: "sculpture", label: "Sculptures" },
   { value: "textile", label: "Textiles" },
 ] as const;
+// Exhibitions: likewise only the types that have at least one exhibition
+// (e.g. Duo appears once there's a duo exhibition).
 const EX_CATEGORY_STEPS = [
   { value: "all", label: "All" },
-  { value: "solo", label: "Solo" },
-  { value: "group", label: "Group" },
+  { value: "solo", label: "Solo", type: "Solo" },
+  { value: "duo", label: "Duo", type: "Duo" },
+  { value: "group", label: "Group", type: "Group" },
 ] as const;
 
 export default function ActiveFilters({
@@ -50,13 +53,17 @@ export default function ActiveFilters({
     setSearch,
   } = useIndex();
   const { categoryFilter, setCategoryFilter, allWorks } = useWorks();
-  const { exCat, setExCat } = useExhibitions();
+  const { exCat, setExCat, exhibitions: allExhibitions } = useExhibitions();
   const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
   const exhibitions = mode === "exhibitions";
   // The category: a toggle — all → each main category in turn → all.
   const workCategories = new Set(allWorks.map((w) => w.acf.category));
   const steps: readonly { value: string; label: string }[] = exhibitions
-    ? EX_CATEGORY_STEPS
+    ? EX_CATEGORY_STEPS.filter(
+        (st) =>
+          st.value === "all" ||
+          allExhibitions.some((e) => e.acf.exhibition_type === st.type),
+      )
     : WORK_CATEGORY_STEPS.filter(
         (st) => st.value === "all" || workCategories.has(st.value),
       );

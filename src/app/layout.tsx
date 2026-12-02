@@ -9,7 +9,7 @@ import { InfoProvider } from "@/context/InfoContext";
 import { UIProvider } from "@/context/UIContext";
 import { IndexProvider } from "@/context/IndexContext";
 import ESNav from "@/components/ESNav";
-import ESScreenSaver from "@/components/ESScreenSaver";
+// The trumpet screen saver (ESScreenSaver) is off for now.
 import PageLoader from "@/components/PageLoader";
 
 // Gensco (font-gensco).
@@ -57,7 +57,6 @@ export default function RootLayout({
                 <UIProvider>
                   <IndexProvider>
                     <ESNav />
-                    <ESScreenSaver />
                     <PageLoader />
                     {children}
                   </IndexProvider>

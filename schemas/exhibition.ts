@@ -50,6 +50,7 @@ export default defineType({
       options: {
         list: [
           { title: "Solo", value: "Solo" },
+          { title: "Duo", value: "Duo" },
           { title: "Group", value: "Group" },
         ],
       },

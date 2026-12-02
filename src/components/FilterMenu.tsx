@@ -15,6 +15,7 @@ const WORK_FILTERS: { value: CategoryFilter; label: string }[] = [
 ];
 const EX_FILTERS: { value: ExCategory; label: string }[] = [
   { value: "solo", label: "Solo" },
+  { value: "duo", label: "Duo" },
   { value: "group", label: "Group" },
 ];
 const SIZE_FILTERS: { value: WorkSize; label: string }[] = [

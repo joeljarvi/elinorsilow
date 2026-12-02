@@ -3,7 +3,8 @@ import Link from "next/link";
 import { useInfo } from "@/context/InfoContext";
 import { useIndex } from "@/context/IndexContext";
 import { useExhibitions } from "@/context/ExhibitionsContext";
-import type { Press } from "../../../lib/sanity";
+import type { BioBlocks, Press } from "../../../lib/sanity";
+import { PortableText, type PortableTextComponents } from "next-sanity";
 import type { ReactNode } from "react";
 
 const byYearDesc =
@@ -22,20 +23,45 @@ function siteName(url: string) {
 
 // One entry: its first part (the title, maybe a link), then the rest joined
 // with commas.
+// With `href`, the whole row is the link (external ones open in a new
+// tab); the part that names the target stays underlined as a cue.
 function Entry({
   first,
   rest,
+  href,
 }: {
   first: ReactNode;
   rest: (string | number | undefined | null | ReactNode)[];
+  href?: string;
 }) {
   const parts = rest.filter((p) => p !== undefined && p !== null && p !== "");
-  return (
-    <p>
+  const content = (
+    <>
       {first}
       {parts.map((p, i) => (
         <span key={i}>, {p}</span>
       ))}
+    </>
+  );
+  if (!href) return <p>{content}</p>;
+  const external = /^https?:\/\//.test(href);
+  const cls = "block hover:text-neutral-400 transition-colors";
+  return (
+    <p>
+      {external ? (
+        <a
+          href={href}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={cls}
+        >
+          {content}
+        </a>
+      ) : (
+        <Link href={href} className={cls}>
+          {content}
+        </Link>
+      )}
     </p>
   );
 }
@@ -60,6 +86,36 @@ function dateRange(start?: string, end?: string) {
 
 const LINK = "underline underline-offset-4 decoration-1";
 
+// How the Biography's rich text renders: paragraphs, and links (internal
+// ones with next/link; "Open in a new tab" ones in a new tab).
+const BIO_COMPONENTS: PortableTextComponents = {
+  block: {
+    normal: ({ children }) => <p className="whitespace-pre-line">{children}</p>,
+  },
+  marks: {
+    link: ({ value, children }) => {
+      const href: string = value?.href ?? "";
+      if (href.startsWith("/"))
+        return (
+          <Link href={href} className={LINK}>
+            {children}
+          </Link>
+        );
+      return (
+        <a
+          href={href}
+          className={LINK}
+          {...(value?.blank
+            ? { target: "_blank", rel: "noopener noreferrer" }
+            : {})}
+        >
+          {children}
+        </a>
+      );
+    },
+  },
+};
+
 type Section = {
   key: string;
   title: string;
@@ -77,7 +133,8 @@ export default function InfoPageClient({
   bio = "",
   press = [],
 }: {
-  bio?: string;
+  // The Biography document's rich text (with links), or plain text.
+  bio?: BioBlocks | string;
   press?: Press[];
 }) {
   const { educations, grants } = useInfo();
@@ -151,61 +208,53 @@ export default function InfoPageClient({
     when?: string;
     node: ReactNode;
   };
-  const dated = ([
-    ...history.map((e) => ({
-      id: e.id,
-      year: Number(e.year),
-      created: e.created,
-      when: e.when,
-      node: (
-        <Entry
-          key={e.id}
-          first={
-            e.slug ? (
-              <Link href={`/exhibitions/${e.slug}`} className={LINK}>
-                {e.title}
-              </Link>
-            ) : (
-              e.title
-            )
-          }
-          rest={[e.venue, e.city, e.dates, e.type]}
-        />
-      ),
-    })),
-    ...shownGrants.map((g) => ({
-      id: `grant-${g.id}`,
-      year: Number(g.acf.year),
-      created: g.date,
-      node: (
-        <Entry
-          key={`grant-${g.id}`}
-          first={g.acf.title}
-          rest={[g.acf.institution, "Grant"]}
-        />
-      ),
-    })),
-    ...shownPress.map((p) => ({
-      id: `press-${p.id}`,
-      year: Number(p.year),
-      created: p.date,
-      node: (
-        <Entry
-          key={`press-${p.id}`}
-          first={p.title}
-          rest={[
-            p.author,
-            p.link && (
-              <Link href={p.link} className={LINK}>
-                {siteName(p.link)}
-              </Link>
-            ),
-            "Press",
-          ]}
-        />
-      ),
-    })),
-  ] as Dated[])
+  const dated = (
+    [
+      ...history.map((e) => ({
+        id: e.id,
+        year: Number(e.year),
+        created: e.created,
+        when: e.when,
+        node: (
+          <Entry
+            key={e.id}
+            first={e.slug ? <span className={LINK}>{e.title}</span> : e.title}
+            rest={[e.venue, e.city, e.dates, e.type]}
+            href={e.slug ? `/exhibitions/${e.slug}` : undefined}
+          />
+        ),
+      })),
+      ...shownGrants.map((g) => ({
+        id: `grant-${g.id}`,
+        year: Number(g.acf.year),
+        created: g.date,
+        node: (
+          <Entry
+            key={`grant-${g.id}`}
+            first={g.acf.title}
+            rest={[g.acf.institution, "Grant"]}
+          />
+        ),
+      })),
+      ...shownPress.map((p) => ({
+        id: `press-${p.id}`,
+        year: Number(p.year),
+        created: p.date,
+        node: (
+          <Entry
+            key={`press-${p.id}`}
+            first={p.title}
+            rest={[
+              p.author,
+              p.link && <span className={LINK}>{siteName(p.link)}</span>,
+              "Press",
+            ]}
+            href={p.link || undefined}
+          />
+        ),
+      })),
+    ] as Dated[]
+  )
     .filter((d) => d.year > 0)
     // Newest year first; within a year, grants last; then those with
     // dates (start, else end), the latest first; then the rest, the last
@@ -226,13 +275,20 @@ export default function InfoPageClient({
   // colophon; empty ones
   // are left out.
   const sections = [
-    bio && {
+    (typeof bio === "string" ? bio : bio.length > 0) && {
       key: "about",
       title: "Elinor Silow",
       href: "/works",
       body: (
         <>
-          <p className=" whitespace-pre-line">{bio}</p>
+          {typeof bio === "string" ? (
+            <p className="whitespace-pre-line">{bio}</p>
+          ) : (
+            // Rich text: each paragraph its own <p>, links underlined.
+            <div className="flex flex-col gap-y-[1em]">
+              <PortableText value={bio} components={BIO_COMPONENTS} />
+            </div>
+          )}
         </>
       ),
     },
@@ -264,10 +320,11 @@ export default function InfoPageClient({
           <Entry
             first="Design & code"
             rest={[
-              <Link key="j" href="/" className={LINK}>
+              <span key="j" className={LINK}>
                 Joel Järvi
-              </Link>,
+              </span>,
             ]}
+            href="/"
           />
           <Entry first="Typefaces" rest={["Gensco"]} />
         </>

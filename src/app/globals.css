@@ -15,6 +15,13 @@ html {
   }
 }
 
+/* ScrollCursor (the stages, desktop): the system cursor hidden while the
+   "Scroll" label stands in for it. */
+html.scroll-cursor,
+html.scroll-cursor * {
+  cursor: none !important;
+}
+
 /* Page transitions (View Transitions): a work's image morphs between the
    feed and its page — zooming in, and out on the way back; the rest of the
    page cross-fades. */
@@ -25,6 +32,25 @@ html {
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation-duration: 0.4s;
+}
+
+/* The lightboxes (a work's page, an exhibition's page): the image grows
+   into the full screen and shrinks back — one image scaling smoothly, no
+   cross-fade between its two snapshots. */
+::view-transition-group(es-work-lightbox),
+::view-transition-group(es-lightbox) {
+  animation-duration: 0.55s;
+  animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+}
+::view-transition-old(es-work-lightbox),
+::view-transition-old(es-lightbox) {
+  display: none;
+}
+::view-transition-new(es-work-lightbox),
+::view-transition-new(es-lightbox) {
+  animation: none;
+  width: 100%;
+  height: 100%;
 }
 
 @media (prefers-reduced-motion: reduce) {

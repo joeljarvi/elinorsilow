@@ -132,10 +132,6 @@ export type NewsItem = {
   location?: string;
 };
 
-export type LongBio = {
-  bio: string;
-};
-
 export type Exhibition_list = {
   id: string;
   slug: string;
@@ -367,22 +363,16 @@ export async function getAllPress(): Promise<Press[]> {
     : [];
 }
 
-export async function getShortBio(): Promise<string> {
+// The Biography document's text (rich text — Portable Text blocks, with
+// links); [] when it hasn't been written yet.
+export type BioBlocks = { _type: string; _key: string; [k: string]: unknown }[];
+export async function getBiography(): Promise<BioBlocks> {
   const data = await client.fetch(
-    `*[_type == "short_bio"][0] { bio }`,
+    `*[_type == "biography"][0].bio`,
     {},
     { next: { revalidate: 60 } }
   );
-  return data?.bio ?? "";
-}
-
-export async function getLongBio(): Promise<string> {
-  const data = await client.fetch(
-    `*[_type == "long_bio"][0] { bio }`,
-    {},
-    { next: { revalidate: 60 } }
-  );
-  return data?.bio ?? "";
+  return Array.isArray(data) ? data : [];
 }
 
 export async function getExhibitionList(): Promise<Exhibition_list[]> {

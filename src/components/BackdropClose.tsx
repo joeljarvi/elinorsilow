@@ -3,9 +3,9 @@
 import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 
-// A page that closes like a modal: clicking anywhere but its image (or a
-// link) goes back — to where the visitor came from on the site, else to
-// `fallback` (as the nav's Back).
+// A page that closes like a modal: clicking anywhere but its image, a link
+// or a button closes it — to `fallback` (the list), as Close does (not the
+// browser history, which after Prev / Next would only step back a work).
 export default function BackdropClose({
   fallback,
   className,
@@ -22,8 +22,7 @@ export default function BackdropClose({
       onClick={(e) => {
         const target = e.target as HTMLElement;
         if (target.closest("img, a, button")) return;
-        if (document.referrer.startsWith(window.location.origin)) router.back();
-        else router.push(fallback);
+        router.push(fallback);
       }}
     >
       {children}

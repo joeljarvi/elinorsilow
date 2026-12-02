@@ -134,7 +134,7 @@ export default function ExhibitionImages({
           after the last, the outro. Desktop: each in a box as wide as the
           image (as the first), so the caption / outro start at its left
           edge. */}
-      <div className="flex flex-col gap-y-6 lg:gap-y-12 w-full pt-6 lg:pt-12">
+      <div className="flex flex-col gap-y-12 w-full pt-12">
         {images.slice(1).map((img, k) => {
           const i = k + 1;
           return (
@@ -174,7 +174,7 @@ export default function ExhibitionImages({
           onClick={close}
           // The page background: during the morph the page (title,
           // text) fades out under it (and back in on close).
-          className="fixed inset-0 z-[90] flex items-center justify-center px-3 lg:px-6 py-3 bg-background"
+          className="fixed inset-0 z-[90] flex items-center justify-center p-12 bg-background"
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
@@ -183,14 +183,14 @@ export default function ExhibitionImages({
             src={`${images[open].url}?w=2000&auto=format`}
             style={{ viewTransitionName: LIGHTBOX_VT }}
             alt={alt(open)}
-            // As tall as the screen less py-3 (12px top and bottom).
+            // As tall as the screen less p-12 (48px top and bottom).
             // Clicking it closes the lightbox, as clicking around it does.
-            className="relative z-10 cursor-zoom-out block w-auto h-auto max-w-full max-h-[calc(100dvh-1.5rem)] object-contain"
+            className="relative z-10 cursor-zoom-out block w-auto h-auto max-w-full max-h-[calc(100dvh-6rem)] object-contain"
           />
           <button
             type="button"
             onClick={close}
-            className="fixed top-3 right-3 z-20 font-gensco text-[18px] leading-tight text-neutral-300 cursor-pointer"
+            className="fixed top-12 right-12 z-20 font-gensco text-[18px] leading-tight text-neutral-800 cursor-pointer"
           >
             Close
           </button>

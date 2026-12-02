@@ -7,14 +7,14 @@ import { useExhibitions } from "@/context/ExhibitionsContext";
 import { useIndex } from "@/context/IndexContext";
 import { Work, Exhibition } from "../../lib/sanity";
 import LenisScroll from "@/components/LenisScroll";
+import { useLenis } from "lenis/react";
 import IndexNav from "@/components/IndexNav";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { workSize } from "@/lib/workSize";
 import { useUI } from "@/context/UIContext";
 import InfoBlock from "@/components/InfoBlock";
-
-const BATCH = 24;
+import ScrollCursor from "@/components/ScrollCursor";
 
 // An exhibition's image URLs, in order.
 function exhibitionImageUrls(ex: Exhibition): string[] {
@@ -79,30 +79,80 @@ function exhibitionFeedItem(ex: Exhibition): FeedItem {
   };
 }
 
-// The works grid (desktop, 32 columns): where each of the 6 works in a row
-// starts — each 2 columns wide with 4 empty columns between (cols 1–2, 7–8,
-// 13–14, 19–20, 25–26, 31–32).
-// Mobile (4 columns): 2 works per row, each 1 column wide with 1 empty
-// column between (cols 1 and 3).
-const GRID_START_MOBILE = ["col-start-1", "col-start-3"];
-const GRID_START = [
-  "lg:col-start-1",
-  "lg:col-start-7",
-  "lg:col-start-13",
-  "lg:col-start-19",
-  "lg:col-start-25",
-  "lg:col-start-31",
-];
-
 // The List view's titles (works and exhibitions alike): stacked, centered,
 // Gensco 36px, normal case (as the mobile menu); each a link (TITLE_LINK).
 const TITLE_LIST =
-  "flex min-h-dvh flex-col items-center lg:items-start justify-start gap-y-0 p-3 pt-6 lg:p-12 font-gensco text-[24px] leading-[1.3] lg:text-[28px] lg:leading-tight normal-case text-center lg:text-left text-neutral-800 ";
+  "flex min-h-dvh flex-col items-start justify-start gap-y-0 p-12 max-lg:pb-[calc(var(--nav-h,6rem)+3rem)] font-gensco text-[24px] leading-[1.3] lg:text-[28px] lg:leading-tight normal-case text-left text-neutral-800 ";
 const TITLE_LINK = "hover:text-neutral-400 transition-colors";
 
 // How far to scroll (a fraction of the screen's height) to swap in the next
 // work on the stage.
-const STAGE_STEP = 0.6;
+const STAGE_STEP = 0.5;
+
+// The stage's scroll mechanics, shared by the stage and the index grid:
+// the page is empty scroll space, STAGE_STEP of a screen per item; `shown`
+// is the current item (1-based) from the scroll position. On mount it
+// jumps to `startAt` (0-based); `onChange` hears every change (0-based).
+function useStageScroll(
+  count: number,
+  startAt: number,
+  onChange?: (i: number) => void,
+) {
+  const [shown, setShown] = useState(1);
+  const lenis = useLenis();
+  // Scroll to where item i (0-based) comes in.
+  const jumpTo = (i: number) => {
+    const top = i * window.innerHeight * STAGE_STEP;
+    if (lenis) lenis.scrollTo(top, { immediate: true });
+    else window.scrollTo({ top });
+  };
+  // Start on `startAt` (once the items are in).
+  useEffect(() => {
+    if (count > startAt) jumpTo(startAt);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [count > startAt]);
+  useEffect(() => {
+    let frame = 0;
+    const update = () =>
+      setShown(
+        Math.max(
+          1,
+          Math.min(
+            count,
+            Math.floor(window.scrollY / (window.innerHeight * STAGE_STEP)) + 1,
+          ),
+        ),
+      );
+    const onScroll = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+    };
+  }, [count]);
+  useEffect(() => {
+    onChange?.(shown - 1);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [shown]);
+  return { shown, jumpTo };
+}
+
+// The empty scroll space for useStageScroll: STAGE_STEP of a screen per
+// item (plus a screen, so the last one can be reached).
+function StageScrollSpace({ count }: { count: number }) {
+  return (
+    <div
+      aria-hidden
+      style={{ height: `${(count - 1) * STAGE_STEP * 100 + 100}dvh` }}
+    />
+  );
+}
 
 // Works (and exhibitions) as a stage: the works don't scroll. The page is
 // empty scroll space, STAGE_STEP of a screen per work; scrolling that far
@@ -113,15 +163,20 @@ function WorksStage({
   items,
   total,
   hidden,
+  startAt = 0,
+  onChange,
 }: {
+  // Open on this work (0-based) — the one current in the index grid.
+  startAt?: number;
+  // Hears the current work (0-based) as it changes.
+  onChange?: (i: number) => void;
   items: FeedItem[];
   // How many works there are in all (items may be only the first ones).
   total: number;
   hidden: boolean;
 }) {
   const router = useRouter();
-  // How many works are on the stage (1 + one per screen scrolled).
-  const [shown, setShown] = useState(1);
+  const { shown } = useStageScroll(items.length, startAt, onChange);
   // Where the fixed info block's text starts (px from the top of the
   // screen), as --stage-info-top: the work stays at least 48px (gap-12)
   // above it.
@@ -147,66 +202,43 @@ function WorksStage({
       root.style.removeProperty("--stage-info-top");
     };
   }, [shown, items.length]);
-  useEffect(() => {
-    let frame = 0;
-    const update = () =>
-      setShown(
-        Math.max(
-          1,
-          Math.min(
-            items.length,
-            Math.floor(window.scrollY / (window.innerHeight * STAGE_STEP)) + 1,
-          ),
-        ),
-      );
-    const onScroll = () => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(update);
-    };
-    update();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onScroll);
-    return () => {
-      cancelAnimationFrame(frame);
-      window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onScroll);
-    };
-  }, [items.length]);
   return (
     <div
       className={`transition-opacity duration-1000 ${hidden ? "opacity-0" : "opacity-100"}`}
     >
-      {/* The scroll space: STAGE_STEP of a screen per work (plus a screen,
-          so the last one can be reached). */}
-      <div
-        aria-hidden
-        style={{ height: `${(items.length - 1) * STAGE_STEP * 100 + 100}dvh` }}
-      />
+      {/* Desktop: the cursor says "Scroll". */}
+      <ScrollCursor />
+      <StageScrollSpace count={items.length} />
       {/* The stage: just the current work (the one before disappears). */}
       <div className="fixed inset-0 z-0 pointer-events-none">
         {items.slice(shown - 1, shown).map((item) => (
+          // The work at the top left.
           <div
             key={item.id}
-            role="link"
-            tabIndex={0}
-            aria-label={item.title}
-            onClick={() => router.push(item.href)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") router.push(item.href);
-            }}
-            className="absolute top-12 left-12 flex flex-col items-start pointer-events-auto cursor-pointer"
+            className="absolute top-12 left-12 flex items-start gap-x-6"
           >
-            {item.images[0] && (
-              <ViewTransition name={vtName(item.href)}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={`${item.images[0]}?h=1600&auto=format`}
-                  alt={item.title}
-                  draggable={false}
-                  className="block w-auto h-auto max-h-[min(62.5vh,calc(var(--stage-info-top,100dvh)-3rem-3rem))] max-w-[calc(100vw-6rem)] object-contain"
-                />
-              </ViewTransition>
-            )}
+            <div
+              role="link"
+              tabIndex={0}
+              aria-label={item.title}
+              onClick={() => router.push(item.href)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") router.push(item.href);
+              }}
+              className="pointer-events-auto cursor-pointer"
+            >
+              {item.images[0] && (
+                <ViewTransition name={vtName(item.href)}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={`${item.images[0]}?h=1600&auto=format`}
+                    alt={item.title}
+                    draggable={false}
+                    className="block w-auto h-auto max-h-[min(62.5vh,calc(var(--stage-info-top,100dvh)-3rem-3rem))] max-w-[calc(100vw-6rem)] object-contain"
+                  />
+                </ViewTransition>
+              )}
+            </div>
           </div>
         ))}
       </div>
@@ -229,7 +261,7 @@ function WorksStage({
       {/* The total, "/ 52", fixed at the bottom right, 48px in (mobile:
           above the nav bar), light. */}
       {total > 0 && (
-        <p className="fixed right-12 bottom-[calc(var(--nav-h,3.5rem)+3rem)] lg:bottom-12 z-10 font-gensco text-[18px] leading-tight text-neutral-300 pointer-events-none">
+        <p className="fixed right-12 bottom-[calc(var(--nav-h,6rem)+3rem)] lg:bottom-12 z-10 font-gensco text-[18px] leading-tight text-neutral-300 pointer-events-none">
           / {total}
         </p>
       )}
@@ -248,8 +280,57 @@ function WorksStage({
   );
 }
 
+// The index's grid (Grid — the default when opening Index): every work's /
+// exhibition's preview image, small (32px tall), in rows on the page
+// background — fixed at the top left (desktop: at most half the screen
+// wide; p-12, gap-12; mobile p-6, gap-6). It scrolls like the stage: the
+// current one (the stage's, as it opens) full, the rest opacity-50.
+// Clicking one closes the index and shows it on the stage.
+function PreviewGrid({
+  items,
+  startAt,
+  onChange,
+  onPick,
+}: {
+  items: FeedItem[];
+  startAt: number;
+  onChange: (i: number) => void;
+  onPick: (i: number) => void;
+}) {
+  const { shown } = useStageScroll(items.length, startAt, onChange);
+  return (
+    <>
+      <StageScrollSpace count={items.length} />
+      <div className="fixed top-0 left-0 z-10 w-full lg:max-w-1/2 p-12 lg:p-12 flex flex-wrap gap-12 lg:gap-12 content-start items-end">
+        {items.map((item, i) =>
+          item.images[0] ? (
+            <button
+              key={item.id}
+              type="button"
+              aria-label={`Show ${item.title}`}
+              aria-current={i === shown - 1 ? "true" : undefined}
+              onClick={() => onPick(i)}
+              className={`cursor-pointer transition-opacity hover:opacity-100 ${i === shown - 1 ? "opacity-100" : "opacity-50"}`}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={`${item.images[0]}?h=120&auto=format`}
+                alt={item.title}
+                loading="lazy"
+                draggable={false}
+                className="block h-8 w-auto max-w-12 object-contain"
+              />
+            </button>
+          ) : (
+            <span key={item.id} />
+          ),
+        )}
+      </div>
+    </>
+  );
+}
+
 export default function IndexPageClient() {
-  const router = useRouter();
   const {
     mode,
     sort,
@@ -260,8 +341,16 @@ export default function IndexPageClient() {
     shuffleSeed,
   } = useIndex();
   const { siteReveal } = useUI();
-  const [visibleCount, setVisibleCount] = useState(BATCH);
-  const sentinelRef = useRef<HTMLDivElement>(null);
+  const { setWorksLayout } = useIndex();
+  // The current work / exhibition (0-based), shared by the stage and the
+  // index grid — each opens on it and keeps it up to date.
+  const [current, setCurrent] = useState(0);
+  // Reset on switching pages (works ↔ exhibitions).
+  useEffect(() => setCurrent(0), [mode]);
+  const openOnStage = (i: number) => {
+    setCurrent(i);
+    setWorksLayout("image");
+  };
 
   const { filteredWorks } = useWorks();
   const { filteredExhibitions } = useExhibitions();
@@ -340,23 +429,6 @@ export default function IndexPageClient() {
     ),
     (e) => e.title.rendered,
   );
-  useEffect(() => {
-    setVisibleCount(BATCH);
-  }, [mode, sort, visibleWorks.length, visibleExhibitions.length]);
-
-  useEffect(() => {
-    const el = sentinelRef.current;
-    if (!el) return;
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) setVisibleCount((c) => c + BATCH);
-      },
-      { threshold: 0 },
-    );
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
-
   return (
     <>
       {/* /index: plain background. Works and exhibitions: the purple image
@@ -391,63 +463,41 @@ export default function IndexPageClient() {
                 ))}
               </ul>
             )}
-            {/* Works as a grid (Grid): desktop 6 per row with 4 empty
-                columns between, mobile 2 per row (4 columns, 1 empty
-                between) — every work the same width.
-                Clicking one opens its page. */}
+            {/* Works in the index as a grid (Grid, the default): every
+                work's preview image, full screen. */}
             {mode === "works" && worksLayout === "grid" && (
-              <div
-                // Desktop: 32 columns, 6 works per row, each 2 columns wide
-                // with 4 empty columns between (see GRID_START) — all the
-                // same width, the first and last at the edges.
-                className="relative grid grid-cols-4 lg:grid-cols-32 gap-x-0 gap-y-36 lg:gap-y-36 px-3 pt-3 pb-24 lg:px-12 lg:pt-30 items-start"
-              >
-                {/* About the archive — absolute at the top left (scrolls
-                    away with the page); in the title block's type. */}
-
-                {visibleWorks.slice(0, visibleCount).map((w, i) => (
-                  // Not a real link (no address shown on hover): clicking
-                  // (or Enter) opens the work's page.
-                  <div
-                    key={w.id}
-                    role="link"
-                    tabIndex={0}
-                    onClick={() => router.push(`/${w.slug}`)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") router.push(`/${w.slug}`);
-                    }}
-                    aria-label={w.title.rendered}
-                    className={`col-span-1 lg:col-span-2 ${GRID_START_MOBILE[i % 2]} ${GRID_START[i % 6]} flex flex-col items-center justify-start cursor-pointer`}
-                  >
-                    {w.image_url && (
-                      // Zooms into (and back out of) the work's page.
-                      <ViewTransition name={vtName(`/${w.slug}`)}>
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={`${w.image_url}?w=1000&auto=format`}
-                          alt={w.title.rendered}
-                          loading="lazy"
-                          className="block w-full h-auto"
-                        />
-                      </ViewTransition>
-                    )}
-                  </div>
-                ))}
-              </div>
+              <PreviewGrid
+                items={visibleWorks.map(workFeedItem)}
+                startAt={current}
+                onChange={setCurrent}
+                onPick={openOnStage}
+              />
             )}
             {/* Works as a stage (Image): each screen of scrolling places
                 the next work on top of the ones before, at the top left. */}
             {mode === "works" && worksLayout === "image" && (
               <WorksStage
-                items={visibleWorks.slice(0, visibleCount).map(workFeedItem)}
+                // All of them (the thumbnail grid shows every work; the
+                // stage itself only renders the current one).
+                items={visibleWorks.map(workFeedItem)}
                 total={visibleWorks.length}
                 hidden={siteReveal === "covered"}
+                startAt={current}
+                onChange={setCurrent}
               />
             )}
-            {/* Exhibitions in the index (List; also if Grid is still set
-                from works — no exhibitions grid): every exhibition's title,
-                a link to its page — as the works list. */}
-            {mode === "exhibitions" && worksLayout !== "image" && (
+            {/* Exhibitions in the index as a grid (Grid, the default). */}
+            {mode === "exhibitions" && worksLayout === "grid" && (
+              <PreviewGrid
+                items={visibleExhibitions.map(exhibitionFeedItem)}
+                startAt={current}
+                onChange={setCurrent}
+                onPick={openOnStage}
+              />
+            )}
+            {/* Exhibitions in the index as a list (List): every
+                exhibition's title, a link to its page. */}
+            {mode === "exhibitions" && worksLayout === "list" && (
               <ul className={TITLE_LIST}>
                 {visibleExhibitions.map((ex) => (
                   <li key={ex.id}>
@@ -468,15 +518,43 @@ export default function IndexPageClient() {
                 left. */}
             {mode === "exhibitions" && worksLayout === "image" && (
               <WorksStage
-                items={visibleExhibitions
-                  .slice(0, visibleCount)
-                  .map(exhibitionFeedItem)}
+                items={visibleExhibitions.map(exhibitionFeedItem)}
                 total={visibleExhibitions.length}
                 hidden={siteReveal === "covered"}
+                startAt={current}
+                onChange={setCurrent}
               />
             )}
 
-            <div ref={sentinelRef} className="h-1" />
+            {/* Index List view: the page background fading out at the top
+                and bottom edges (mobile: just above the nav bar), so the
+                titles fade as they scroll off. */}
+            {(mode === "works" || mode === "exhibitions") &&
+              worksLayout === "list" && (
+                <>
+                  {/* Top: the page background for the first 48px (the
+                      list's pt-12), then the fade below it, from 48px. */}
+                  <div
+                    aria-hidden
+                    className="fixed inset-x-0 top-0 h-12 z-[79] bg-background pointer-events-none"
+                  />
+                  <div
+                    aria-hidden
+                    className="fixed inset-x-0 top-12 h-12 z-[79] bg-linear-to-b from-background to-transparent pointer-events-none"
+                  />
+                  {/* Bottom: the fade just above the nav bar (mobile); on
+                      desktop, as at the top: the page background for the
+                      last 48px (the list's pb-12), the fade above it. */}
+                  <div
+                    aria-hidden
+                    className="hidden lg:block fixed inset-x-0 bottom-0 h-12 z-[79] bg-background pointer-events-none"
+                  />
+                  <div
+                    aria-hidden
+                    className="fixed inset-x-0 bottom-[var(--nav-h,6rem)] lg:bottom-12 h-12 z-[79] bg-linear-to-t from-background to-transparent pointer-events-none"
+                  />
+                </>
+              )}
           </div>
         </div>
       </div>
