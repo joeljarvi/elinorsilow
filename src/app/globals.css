@@ -218,6 +218,9 @@ html.scroll-cursor * {
   *::-webkit-scrollbar {
     display: none;
   }
+  /* <html> too: Safari (iPhone) paints the area above / below the page —
+     pulling past the top, behind the status bar — with it. */
+  html,
   body {
     @apply bg-background text-foreground;
   }

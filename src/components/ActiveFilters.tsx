@@ -3,6 +3,7 @@
 import { useWorks } from "@/context/WorksContext";
 import { useExhibitions } from "@/context/ExhibitionsContext";
 import { useIndex } from "@/context/IndexContext";
+import { useState } from "react";
 
 // The active filters (category, year, size, search), fixed at the top right
 // (desktop), styled like Menu: "Filter : " then the category (clicking it cycles to the
@@ -37,7 +38,9 @@ export default function ActiveFilters({
   // Mobile (the nav bar): no "Filter" label — just "Filter" while the
   // category is All, else ": Paintings" etc.
   compact?: boolean;
-  // Category All: just "Filter" (else "Filter : Paintings" etc.).
+  // The nav's filter: "Filter" opens it ("Filter : All"), clicking the
+  // category cycles through them (All → Paintings → …), clicking "Filter"
+  // again closes it.
   allAsFilter?: boolean;
   // Grey (neutral-400) while no filter is active (category All, nothing
   // else set).
@@ -100,11 +103,53 @@ export default function ActiveFilters({
   ].filter((f): f is { key: string; label: string; clear: () => void } =>
     Boolean(f),
   );
+  // The nav's filter, open / closed.
+  const [open, setOpen] = useState(false);
+  const active = stepIndex !== 0 || filters.length > 0;
+  if (allAsFilter)
+    return (
+      <div
+        className={`flex-wrap items-baseline justify-end gap-x-6 normal-case ${dimWhenInactive && !open && !active ? "text-neutral-300" : ""} ${className}`}
+      >
+        <button
+          type="button"
+          onClick={() => setOpen((o) => !o)}
+          aria-expanded={open}
+          className="cursor-pointer"
+        >
+          Filter
+        </button>
+        {open && (
+          <>
+            <span>:</span>
+            <button
+              type="button"
+              onClick={nextCategory}
+              aria-label="Next category"
+              className="cursor-pointer"
+            >
+              {steps[stepIndex].label}
+            </button>
+            {filters.map((f) => (
+              <button
+                key={f.key}
+                type="button"
+                onClick={f.clear}
+                aria-label={`Clear ${f.key} filter`}
+                className="cursor-pointer hover:line-through"
+              >
+                {f.label}
+              </button>
+            ))}
+          </>
+        )}
+      </div>
+    );
   return (
     <div
       className={`flex-wrap items-baseline justify-end gap-x-3 normal-case ${dimWhenInactive && stepIndex === 0 && filters.length === 0 ? "text-neutral-300" : ""} ${className}`}
     >
-      {(compact || allAsFilter) && stepIndex === 0 ? (
+      {compact && stepIndex === 0 ? (
         // Compact, category All: just "Filter" (clicking cycles on).
         <button
           type="button"

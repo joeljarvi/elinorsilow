@@ -10,6 +10,7 @@ import BackdropClose from "@/components/BackdropClose";
 import InfoBlock from "@/components/InfoBlock";
 import WorkLightbox from "@/components/WorkLightbox";
 import WorkPrevNext from "@/components/WorkPrevNext";
+import MeasureHeight from "@/components/MeasureHeight";
 import { ViewTransition } from "react";
 import { vtName } from "@/lib/viewTransition";
 
@@ -74,7 +75,7 @@ export default async function WorkPage({ params }: Props) {
           text (96px under it, 48px from the bottom); mobile at the top
           (p-12), the text below. Clicking it opens the lightbox. */}
       {work.image_url && (
-        <div className="order-1 lg:order-2 flex-1 min-h-0 flex items-start lg:items-center justify-start lg:justify-center pt-12 lg:pt-0 mb-24 lg:mt-24 lg:mb-12">
+        <div className="order-1 flex-1 min-h-0 flex items-start justify-start pt-12 mb-24 lg:absolute lg:inset-0 lg:m-0 lg:pt-0 lg:items-center lg:justify-center lg:pointer-events-none">
           {/* The same image as in the feed / grid (by name): it zooms in
               from there, and back out on the way back. */}
           <ViewTransition name={vtName(`/${work.slug}`)}>
@@ -83,7 +84,7 @@ export default async function WorkPage({ params }: Props) {
               src={`${work.image_url}?h=2000&auto=format`}
               alt={work.title.rendered}
               id="work-image"
-              className="block max-lg:w-full w-auto h-auto max-w-full max-h-full object-contain object-left-top lg:object-top"
+              className="block max-lg:w-full w-auto h-auto max-w-full max-h-full lg:max-w-[calc(100vw-6rem)] lg:max-h-[calc(100dvh-var(--work-info-h,8rem)-9rem)] object-contain object-left-top lg:object-top lg:pointer-events-auto"
             />
           </ViewTransition>
         </div>
@@ -92,33 +93,41 @@ export default async function WorkPage({ params }: Props) {
           (gap-6) materials and "dimensions, year", then (gap-6) "Featured
           in : …" when the work has an exhibition. Desktop at the top left;
           mobile at the bottom. */}
-      <InfoBlock
-        heading
-        title={work.title.rendered}
-        lines={lines}
-        top
-        // Mobile: clear of Copy Link / Close at the bottom right (pb-24).
-        className="order-2 lg:order-1 shrink-0 max-w-md pt-0! pb-36! lg:pt-12! lg:pb-0!"
+      {/* Its height kept as --work-info-h: the work (desktop) is as tall
+          as the screen less the text, the 96px gap and the margins. */}
+      <MeasureHeight
+        name="--work-info-h"
+        className="order-2 lg:order-1 shrink-0"
       >
-        {/* "Featured in : …" (when the work has an exhibition), after
-            (gap-6) — wrapping within the block's width. */}
-        {featuredIn && (
-          <p className="flex flex-wrap items-baseline gap-x-3 ">
-            <span>Featured in</span>
-            <span>:</span>
-            {featuredSlug ? (
-              <Link
-                href={`/exhibitions/${featuredSlug}`}
-                className="pointer-events-auto underline underline-offset-4 decoration-1"
-              >
-                {featuredIn}
-              </Link>
-            ) : (
-              <span>{featuredIn}</span>
-            )}
-          </p>
-        )}
-      </InfoBlock>
+        <InfoBlock
+          heading
+          title={work.title.rendered}
+          lines={lines}
+          top
+          // Mobile: 144px (pb-36) clear of the bottom, above the controls
+          // there — as on an exhibition's page.
+          className="shrink-0 max-w-md pt-0! pb-36! lg:pt-12! lg:pb-0!"
+        >
+          {/* "Featured in : …" (when the work has an exhibition), after
+              (gap-6) — wrapping within the block's width. */}
+          {featuredIn && (
+            <p className="flex flex-wrap items-baseline gap-x-3 ">
+              <span>Featured in</span>
+              <span>:</span>
+              {featuredSlug ? (
+                <Link
+                  href={`/exhibitions/${featuredSlug}`}
+                  className="pointer-events-auto underline underline-offset-4 decoration-1"
+                >
+                  {featuredIn}
+                </Link>
+              ) : (
+                <span>{featuredIn}</span>
+              )}
+            </p>
+          )}
+        </InfoBlock>
+      </MeasureHeight>
       {/* Prev / Next work, at the right — level with the work's bottom
           edge (desktop); mobile just above Copy Link / Close. */}
       <WorkPrevNext

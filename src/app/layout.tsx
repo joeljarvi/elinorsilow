@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { STIX_Two_Text } from "next/font/google";
 import "./globals.css";
@@ -29,6 +29,15 @@ const stixTwoText = STIX_Two_Text({
 export const metadata: Metadata = {
   title: "elinorsilow.com",
   description: "The artist known as Elinor Silow",
+};
+
+// Safari's status bar / toolbar tint: the page background (white; neutral-
+// 950 in dark mode — globals.css --background).
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: dark)", color: "#0a0a0a" },
+  ],
 };
 
 export default function RootLayout({

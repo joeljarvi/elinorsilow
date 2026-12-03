@@ -93,8 +93,13 @@ const BIO_COMPONENTS: PortableTextComponents = {
     normal: ({ children }) => <p className="whitespace-pre-line">{children}</p>,
   },
   marks: {
-    link: ({ value, children }) => {
-      const href: string = value?.href ?? "";
+    link: ({ value, children, text }) => {
+      // A link whose URL was left empty: an email address opens an email
+      // (mailto:); anything else shows as plain text.
+      const href: string =
+        value?.href ||
+        (/^\S+@\S+\.\S+$/.test(text) ? `mailto:${text.trim()}` : "");
+      if (!href) return <>{children}</>;
       if (href.startsWith("/"))
         return (
           <Link href={href} className={LINK}>
@@ -105,7 +110,7 @@ const BIO_COMPONENTS: PortableTextComponents = {
         <a
           href={href}
           className={LINK}
-          {...(value?.blank
+          {...(value?.blank && !href.startsWith("mailto:")
             ? { target: "_blank", rel: "noopener noreferrer" }
             : {})}
         >
@@ -334,12 +339,18 @@ export default function InfoPageClient({
 
   return (
     <section className="relative w-full min-h-dvh bg-background text-neutral-800">
+      {/* Mobile: the page background fading out just above the nav bar, so
+          the text fades as it scrolls under it (as on the Index list). */}
+      <div
+        aria-hidden
+        className="lg:hidden fixed inset-x-0 bottom-[var(--nav-h,6rem)] h-12 z-[79] bg-linear-to-t from-background to-transparent pointer-events-none"
+      />
       {/* The page's title, at the top left (where the works and
           exhibitions pages have theirs), scrolling with the page. */}
 
       {/* Everything below the title — contact, then the sections — in one
           column, 24px. */}
-      <div className="flex flex-col max-w-4xl p-6 pb-24 lg:p-12 font-gensco text-[18px] lg:text-[24px] leading-tight">
+      <div className="flex flex-col max-w-4xl p-12 pb-24 lg:p-12 font-gensco text-[18px] lg:text-[24px] leading-tight">
         {sections.map((section) => (
           <div key={section.key} className="flex flex-col mb-6">
             <h2 className="font-gensco normal-case text-[18px] lg:text-[24px] leading-tight indent-0 mb-3 lg:indent-0 lg:mb-3">

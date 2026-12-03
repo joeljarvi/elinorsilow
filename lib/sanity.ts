@@ -125,13 +125,6 @@ export type Press = {
   year: string;
 };
 
-export type NewsItem = {
-  date?: string; // YYYY-MM-DD
-  name?: string;
-  link?: string;
-  location?: string;
-};
-
 export type Exhibition_list = {
   id: string;
   slug: string;

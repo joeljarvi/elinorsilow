@@ -177,31 +177,35 @@ function WorksStage({
 }) {
   const router = useRouter();
   const { shown } = useStageScroll(items.length, startAt, onChange);
-  // Where the fixed info block's text starts (px from the top of the
-  // screen), as --stage-info-top: the work stays at least 48px (gap-12)
-  // above it.
+  // The fixed info block's height (its p-12 padding included), as
+  // --stage-info-h. The work is always as tall as the space above the
+  // block's text allows, from 48px below the top down to 48px (gap-12)
+  // above the text: 100dvh − the block (whose top padding is that 48px
+  // gap's twin) − 48px (− the nav bar under it, mobile). Measuring the
+  // block's size (not its position) keeps it right as fonts load and the
+  // nav bar settles.
   const infoRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    // The block (inside the wrapper), and its first line (the title).
     const block = infoRef.current?.firstElementChild;
-    const el = block?.firstElementChild;
-    if (!block || !el) return;
+    if (!block) return;
     const root = document.documentElement;
     const measure = () =>
       root.style.setProperty(
-        "--stage-info-top",
-        `${el.getBoundingClientRect().top}px`,
+        "--stage-info-h",
+        `${block.getBoundingClientRect().height}px`,
       );
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(block);
-    window.addEventListener("resize", measure);
-    return () => {
-      ro.disconnect();
-      window.removeEventListener("resize", measure);
-      root.style.removeProperty("--stage-info-top");
-    };
+    return () => ro.disconnect();
   }, [shown, items.length]);
+  // Clear it when the stage goes.
+  useEffect(
+    () => () => {
+      document.documentElement.style.removeProperty("--stage-info-h");
+    },
+    [],
+  );
   return (
     <div
       className={`transition-opacity duration-1000 ${hidden ? "opacity-0" : "opacity-100"}`}
@@ -234,7 +238,7 @@ function WorksStage({
                     src={`${item.images[0]}?h=1600&auto=format`}
                     alt={item.title}
                     draggable={false}
-                    className="block w-auto h-auto max-h-[min(62.5vh,calc(var(--stage-info-top,100dvh)-3rem-3rem))] max-w-[calc(100vw-6rem)] object-contain"
+                    className="block w-auto h-auto max-h-[calc(100dvh-var(--stage-info-h,12rem)-3rem-var(--nav-h,0px))] lg:max-h-[calc(100dvh-var(--stage-info-h,12rem)-3rem)] max-w-[calc(100vw-6rem)] object-contain"
                   />
                 </ViewTransition>
               )}

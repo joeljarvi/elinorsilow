@@ -7,7 +7,11 @@ import { useState } from "react";
 // selecting the address in a hidden field.)
 const COPIED_MS = 1500;
 
-export default function ShareButton({ className = "" }: { className?: string }) {
+export default function ShareButton({
+  className = "",
+}: {
+  className?: string;
+}) {
   const [copied, setCopied] = useState(false);
   const copy = async () => {
     const url = window.location.href;

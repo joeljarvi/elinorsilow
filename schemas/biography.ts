@@ -8,6 +8,13 @@ export default defineType({
   title: "Biography",
   type: "document",
   fields: [
+    // The document's name in the Studio's list.
+    defineField({
+      name: "title",
+      title: "Title",
+      type: "string",
+      initialValue: "aboutBio",
+    }),
     defineField({
       name: "bio",
       title: "Biography",
@@ -54,4 +61,9 @@ export default defineType({
       ],
     }),
   ],
+  preview: {
+    select: { title: "title" },
+    // Named "aboutBio" until a title is set.
+    prepare: ({ title }) => ({ title: title || "aboutBio" }),
+  },
 });

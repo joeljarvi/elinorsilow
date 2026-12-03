@@ -60,7 +60,7 @@ export default function ESNav() {
         Index
       </button>
       {/* On: "Index : Grid List" — the current view dark, the other grey
-          (Close: on the row below). */}
+          (clicking Index again closes it). */}
       {indexOn && (
         <>
           <span>:</span>
@@ -126,16 +126,19 @@ export default function ESNav() {
         // work's page on mobile (bottom right, level with its title block).
         // A work's page: "Copy Link / Close" (copies the page's address).
         <div
-          className={`fixed ${workPage ? "bottom-12 lg:bottom-auto lg:top-12" : "top-12"} right-12 z-80 flex items-baseline gap-x-3 font-gensco text-[18px] leading-tight text-neutral-800`}
+          className={`fixed top-12 right-12 z-80 ${workPage ? "hidden lg:flex" : "flex"} items-baseline gap-x-3 font-gensco text-[18px] leading-tight text-neutral-800`}
         >
-          {workPage && (
-            <>
-              <ShareButton />
-              <span aria-hidden className="text-neutral-300">
-                /
-              </span>
-            </>
-          )}
+          {/* Copy Link before Close: a work's page (mobile: "Copy"); an
+              exhibition's page on desktop (mobile: at the bottom, by Prev /
+              Next). */}
+          <span
+            className={`items-baseline gap-x-3 ${workPage ? "flex" : "hidden lg:flex"}`}
+          >
+            <ShareButton />
+            <span aria-hidden className="text-neutral-300">
+              /
+            </span>
+          </span>
           <button type="button" onClick={goBack} className="cursor-pointer">
             Close
           </button>
@@ -210,8 +213,8 @@ export default function ESNav() {
                 style={navReveal(navShown, 2).style}
                 className={`hidden w-32 p-0 border-0 bg-transparent outline-none normal-case placeholder:text-neutral-300 ${navReveal(navShown, 2).className}`}
               />
-              {/* Mobile, Index open: "/ List / Grid / Close Index" after Menu
-                  (exhibitions: "/ Close Index") — the current view dark, the
+              {/* Mobile, Index open: "List Grid Close" after Menu
+                  (exhibitions too) — the current view dark, the
                   rest grey; tapping one also closes the menu. */}
               {indexOn && (
                 <span
@@ -235,7 +238,7 @@ export default function ESNav() {
                     onClick={() => setWorksLayout("image")}
                     className="lg:hidden cursor-pointer text-neutral-300"
                   >
-                    Close Index
+                    Close
                   </button>
                 </span>
               )}
@@ -318,7 +321,7 @@ export default function ESNav() {
             </div>
           </div>
           {/* Works, Exhibitions, Info — centered vertically on the screen. */}
-          <div className="absolute left-12 top-1/2 -translate-y-1/2 flex flex-col gap-y-0">
+          <div className="absolute left-12 top-1/2 -translate-y-1/2 flex flex-col gap-y-2">
             {VIEW_LINKS.map(({ view, label, href }) => (
               <div key={view} className="flex flex-wrap items-baseline gap-x-3">
                 <Link
@@ -337,7 +340,7 @@ export default function ESNav() {
                 {showSizes && view === mode && (
                   <>
                     <span aria-hidden>:</span>
-                    {/* Index only (List / Grid / Close Index are in the
+                    {/* Index only (List / Grid / Close are in the
                         bar when it's on); grey until on. */}
                     <button
                       type="button"
@@ -381,38 +384,28 @@ export default function ESNav() {
                 {label}
               </Link>
             ))}
-            {/* Instagram, after Info — on the Info page only. */}
-            {pathname === "/info" && (
-              <a
-                href="https://www.instagram.com/elinorsilow"
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="Instagram"
-                className="text-neutral-300"
-              >
-                IG
-              </a>
-            )}
           </div>
+          {/* The Info page: IG, on the row below the nav line. */}
+          {pathname === "/info" && (
+            <a
+              href="https://www.instagram.com/elinorsilow"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Instagram"
+              className="text-neutral-300"
+            >
+              IG
+            </a>
+          )}
           {/* Works / exhibitions: Index and Filter, in a row of their own
               48px (gap-12) below the nav line. */}
           {showSizes && (
             <div className="flex items-baseline gap-x-6">
               {layoutButtons("flex")}
-              {!indexOn && (
-                <ActiveFilters allAsFilter dimWhenInactive className="flex" />
-              )}
+              {/* The filter, in the index too (it filters the grid and
+                  the list as well). */}
+              <ActiveFilters allAsFilter dimWhenInactive className="flex" />
             </div>
-          )}
-          {/* Index open: Close, on a row of its own below. */}
-          {showSizes && indexOn && (
-            <button
-              type="button"
-              onClick={() => setWorksLayout("image")}
-              className="cursor-pointer normal-case text-neutral-300"
-            >
-              Close
-            </button>
           )}
         </div>
       )}

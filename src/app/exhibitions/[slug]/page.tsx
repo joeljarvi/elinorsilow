@@ -10,6 +10,7 @@ import InfoBlock from "@/components/InfoBlock";
 import ExhibitionImages from "@/components/ExhibitionImages";
 import ScrollToTop from "@/components/ScrollToTop";
 import ShowAtBottom from "@/components/ShowAtBottom";
+import ShareButton from "@/components/ShareButton";
 import { vtName } from "@/lib/viewTransition";
 
 // An exhibition's images, in order — all of them.
@@ -63,13 +64,15 @@ export default async function ExhibitionPage({ params }: Props) {
           href={`/exhibitions/${next.slug}`}
           aria-label={`Next: ${next.title.rendered}`}
         >
-          Next exhibition
+          {/* Mobile: just "Next". */}
+          <span className="lg:hidden">Next</span>
+          <span className="hidden lg:inline">Next exhibition</span>
         </Link>
       )}
     </>
   );
   return (
-    <main className="flex flex-col px-12 pb-3 text-neutral-800">
+    <main className="flex flex-col px-12 text-neutral-800">
       {/* At the top of the page, in the flow (the images start below it):
           the title, then (gap-6) "venue, city" and "year, type" — as on the
           exhibitions stage. */}
@@ -91,6 +94,9 @@ export default async function ExhibitionPage({ params }: Props) {
           Back to top at the bottom left, Prev / Next at the bottom right. */}
       <ScrollToTop className="fixed bottom-12 left-12 z-80 font-gensco text-[18px] leading-tight text-neutral-800" />
       <ShowAtBottom className="flex fixed bottom-12 right-12 z-80 items-baseline gap-x-3 font-gensco text-[18px] leading-tight text-neutral-800">
+        {/* Mobile: Copy (the page's address), before Prev / Next — on
+            desktop it's by Close. */}
+        <ShareButton className="lg:hidden" />
         {prevNext}
       </ShowAtBottom>
       {/* The description, then all the images, one under another — centered,
@@ -107,7 +113,7 @@ export default async function ExhibitionPage({ params }: Props) {
           // description, then the credits.
           outro={
             (ex.acf.description || ex.acf.credits) && (
-              <div className="flex flex-col gap-y-6 pb-24">
+              <div className="flex flex-col gap-y-6 pb-36">
                 {ex.acf.description && (
                   <p className="w-full max-w-full lg:max-w-xl whitespace-pre-line lg:text-justify font-gensco text-[18px] leading-tight">
                     {ex.acf.description}
