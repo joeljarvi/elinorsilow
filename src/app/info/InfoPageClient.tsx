@@ -339,18 +339,33 @@ export default function InfoPageClient({
 
   return (
     <section className="relative w-full min-h-dvh bg-background text-neutral-800">
-      {/* Mobile: the page background fading out just above the nav bar, so
-          the text fades as it scrolls under it (as on the Index list). */}
+      {/* As on the Index list: the page background over the top 48px
+          (the text's pt-12), fading out below it; at the bottom the fade
+          just above the nav bar (mobile), or — desktop — the background
+          over the last 48px with the fade above it. The text fades as it
+          scrolls off. */}
       <div
         aria-hidden
-        className="lg:hidden fixed inset-x-0 bottom-[var(--nav-h,6rem)] h-12 z-[79] bg-linear-to-t from-background to-transparent pointer-events-none"
+        className="fixed inset-x-0 top-0 h-12 z-[79] bg-background pointer-events-none"
+      />
+      <div
+        aria-hidden
+        className="fixed inset-x-0 top-12 h-12 z-[79] bg-linear-to-b from-background to-transparent pointer-events-none"
+      />
+      <div
+        aria-hidden
+        className="hidden lg:block fixed inset-x-0 bottom-0 h-12 z-[79] bg-background pointer-events-none"
+      />
+      <div
+        aria-hidden
+        className="fixed inset-x-0 bottom-[var(--nav-h,6rem)] lg:bottom-12 h-12 z-[79] bg-linear-to-t from-background to-transparent pointer-events-none"
       />
       {/* The page's title, at the top left (where the works and
           exhibitions pages have theirs), scrolling with the page. */}
 
       {/* Everything below the title — contact, then the sections — in one
           column, 24px. */}
-      <div className="flex flex-col max-w-4xl p-12 pb-24 lg:p-12 font-gensco text-[18px] lg:text-[24px] leading-tight">
+      <div className="flex flex-col max-w-4xl p-12 max-lg:pb-[calc(var(--nav-h,6rem)+3rem)] font-gensco text-[18px] lg:text-[24px] leading-tight">
         {sections.map((section) => (
           <div key={section.key} className="flex flex-col mb-6">
             <h2 className="font-gensco normal-case text-[18px] lg:text-[24px] leading-tight indent-0 mb-3 lg:indent-0 lg:mb-3">

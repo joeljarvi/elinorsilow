@@ -73,7 +73,7 @@ export default function PageLoader() {
   return (
     <div
       aria-hidden
-      className={`fixed inset-0 z-[95] flex items-center justify-center gap-x-6 lg:gap-x-12 bg-background font-gensco text-[18px] lg:text-[28px] leading-tight text-neutral-800 transition-opacity ${state === "fading" ? "opacity-0 pointer-events-none" : "opacity-100"}`}
+      className={`fixed inset-0 z-[95] flex flex-wrap content-center items-baseline justify-center gap-x-6 lg:gap-x-12 px-12 bg-background font-gensco text-[36px] lg:text-[28px] leading-tight text-neutral-800 transition-opacity ${state === "fading" ? "opacity-0 pointer-events-none" : "opacity-100"}`}
       style={{ transitionDuration: `${FADE_MS}ms` }}
     >
       {/* "Elinor Silow", ":", the page — gap-6 between each (desktop gap-12). */}
